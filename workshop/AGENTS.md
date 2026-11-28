@@ -197,6 +197,21 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   its own. With nothing selected the inspector shows nothing (a branch's changes, on a branch); a
   page's name, brief and removal are in Settings. Before adding a surface, check it isn't a step
   off this path: the old flow sent you to a tab to ask and to another page to see the answer.
+- **Layers have names, not selectors** (`ui/names.js`, tested in `test/names.test.js`). A layer is
+  an HTML element, and what people read is what a designer would call it: what the page calls it
+  (an aria-label, alt text, a placeholder; for a box, only when short enough to be a name), a text
+  layer's own text, a container's id or class read as words (`hm-card` is Card, `pageHome` is Page
+  home, `poOv` is Overlay; prefixes, state and utility classes, generated hashes and unreadable
+  abbreviations are dropped), and otherwise what kind of thing it is (Button, Image, Group). The
+  selector stays as small print: under the name in the inspector, and as the tooltip in the layer
+  tree and the trail. Requests to agents still carry the selector. Use `nameOf(el)` wherever a
+  layer is named to a person; do not show `info.label` (the selector) as a name.
+- **Motion marks the moments of the journey, and nothing else.** A branch's row arrives under the
+  original (it rises in, its screens fade in), a row made a moment ago is ringed once, an agent at
+  work shimmers on its row, and a row turning ready is noticed. Each is one short animation in
+  response to something happening, never a loop, and none of it runs under reduced motion
+  (`drawRowTitles`, `makeBoard` in `ui/canvas.js`). A waiting row with no agent connected offers
+  Connect; a row with changes says how many.
 - **How the interface reads** (after a reference the owner pointed to; its structure, never its
   look or assets). Every button has a shape: filled for a region's one main action (`.createbtn`,
   and the canvas bar's Ask agent), raised for the others (`.dbtn`), outlined for quiet ones

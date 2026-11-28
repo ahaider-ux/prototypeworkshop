@@ -7,6 +7,7 @@
 
 import { S, on, fire, boardsOf, itemsOf, isBranch, rootOf, familyOf, pageEnv, protoId, pageItems, pageOf, nearestBoard, screenName, plural, pageName, folderLabel, branchesOf, factsOf } from "./state.js";
 import { branchStatus, branchesLine, versionRequests } from "./boardfacts.js";
+import { nameOf } from "./names.js";
 import { $, h, esc, api, toast, IC, dropdown, segmented, copyText, timeAgo, clamp, skeleton } from "./lib.js";
 import { isUnread, isFigma, embedLabel, addFrame, rt, selectBoard, selectEl, selectItem, setHover, focusItem, refreshSelInfo, markDirty, placeScreen, editNote, sync, reloadBoard, isVisible, fit, docOf, winOf, flowOf, parseTranslate, exactSel, removeEl, selIds, toggleSel, alignSel, distributeSel, duplicateSel, removeItems } from "./canvas.js";
 import { PENS, INKS, SIZES as INK_SIZES } from "./ink.js";
@@ -424,6 +425,7 @@ function landmarks(el, depth, budget) {
   }
   return out;
 }
+// a layer's technical name (its selector, in short): the small print beside its plain name
 function lname(el) {
   const cls = [...el.classList].find((c) => !/^(on|open|active|ws-)/.test(c));
   return el.id ? `#${el.id}` : cls ? `${el.localName}.${cls}` : el.localName;
@@ -440,7 +442,7 @@ function landmarkRows(box, bid, d) {
     : null;
   const add = (n, depth) => {
     const open = OPEN.has(n.el);
-    const r = h(`<div class="lrow${near === n.el ? " on" : ""}" role="treeitem" tabindex="0" style="padding-left:${4 + depth * 12}px"><span class="tw${n.kids.length ? (open ? " open" : "") : " none"}">${IC.chevr}</span><span class="t">${esc(lname(n.el))}</span>${n.kids.length ? `<span class="x">${n.kids.length}</span>` : ""}</div>`);
+    const r = h(`<div class="lrow${near === n.el ? " on" : ""}" role="treeitem" tabindex="0" style="padding-left:${4 + depth * 12}px"><span class="tw${n.kids.length ? (open ? " open" : "") : " none"}">${IC.chevr}</span><span class="t" title="${esc(lname(n.el))}">${esc(nameOf(n.el))}</span>${n.kids.length ? `<span class="x">${n.kids.length}</span>` : ""}</div>`);
     r.querySelector(".tw").onclick = (e) => {
       e.stopPropagation();
       open ? OPEN.delete(n.el) : OPEN.add(n.el);
@@ -1160,11 +1162,11 @@ function designEl(body, s) {
       onCancel: () => endPreview(o.exactOnly ? [el] : targets(), Object.keys(toProps(value))),
     });
   // header: what it is, where it sits, and what an edit applies to
-  const t = h(`<div class="isec"><div class="ititle"><span class="nm">${esc(i.label || el.localName)}</span><span class="pth"><span>${esc(pageName(env))} · ${esc(screenName(S.items.get(id)))}</span></span></div><div class="crumbs"></div></div>`);
+  const t = h(`<div class="isec"><div class="ititle"><span class="nm">${esc(nameOf(el))}</span><span class="pth"><span>${esc(pageName(env))} · ${esc(screenName(S.items.get(id)))}</span><code class="selc" title="Its selector, for code">${esc(i.label || el.localName)}</code></span></div><div class="crumbs"></div></div>`);
   const chain = [];
   for (let x = el; x && x.parentElement && chain.length < 4; x = x.parentElement) chain.unshift(x);
   for (const x of chain) {
-    const b = h(`<button type="button" class="${x === el ? "cur" : ""}">${esc(rt(id)?.label(x) || x.localName)}</button>`);
+    const b = h(`<button type="button" class="${x === el ? "cur" : ""}" title="${esc(rt(id)?.label(x) || x.localName)}">${esc(nameOf(x))}</button>`);
     b.onclick = () => selectEl(id, x);
     b.onpointerenter = () => setHover(id, x);
     b.onpointerleave = () => setHover(null, null);
@@ -1588,10 +1590,10 @@ export function renderAsk() {
     chips.append(c);
   };
   const frame = s?.kind === "board" || s?.kind === "el" ? screenName(S.items.get(s.item)) : "";
-  const layer = s?.kind === "el" && S.draftSel ? s.info?.label || "layer" : "";
+  const layer = s?.kind === "el" && S.draftSel ? nameOf(s.el) : "";
   if (frame) add(frame);
   if (layer) add(layer, () => ((S.draftSel = false), renderAsk()));
-  $("askIn").placeholder = `Ask for a change to ${layer || frame || pageName(env)}`;
+  $("askIn").placeholder = `Ask for a change to ${layer ? "this layer" : frame || pageName(env)}`; // the chip beside it says which layer
   const v = $("askV");
   v.hidden = !onMain;
   v.replaceChildren();

@@ -270,6 +270,10 @@ and `list_canvas` lists the frames on each page.
 
 ## Editing elements
 
+Layers are named the way you'd name them: a text layer by its text, a container after its id or
+class read as words (`div.hm-card` is **Card**), otherwise by what it is (Button, Image, Group).
+The selector is the small print under the name in the inspector, and the tooltip in the layer tree.
+
 Elements inside a board are edited like frames in a design tool, and every edit is saved as CSS in
 the page's `overrides.css`, so the prototype shows it everywhere it runs: on every board, in
 Prototype, in a new tab and in share links. On a branch it is one of the changes you review and merge.

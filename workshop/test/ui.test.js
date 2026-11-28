@@ -632,7 +632,8 @@ test("ui: asking happens under the canvas, and the answer hangs under the origin
   assert.ok(!/<textarea/.test(chat), "the thread has no composer");
   const ask = panels.slice(panels.indexOf("export function renderAsk"), panels.indexOf("function turnView"));
   // what it will change follows the selection
-  assert.match(ask, /\$\("askIn"\)\.placeholder = `Ask for a change to \$\{layer \|\| frame \|\| pageName\(env\)\}`;/);
+  assert.match(ask, /\$\("askIn"\)\.placeholder = `Ask for a change to \$\{layer \? "this layer" : frame \|\| pageName\(env\)\}`;/);
+  assert.match(ask, /const layer = s\?\.kind === "el" && S\.draftSel \? nameOf\(s\.el\) : "";/, "the layer's plain name, not its selector");
   // from Main a request always gets a branch, one per version, and nothing navigates away
   assert.match(ask, /segmented\(\[1, 2, 3\]\.map\(\(n\) => \(\{ value: n, label: String\(n\) \}\)\), versions,/);
   assert.match(ask, /v\.hidden = !onMain;/, "versions are for Main: a branch's request stays on the branch");

@@ -5,8 +5,9 @@
 // inside it; Interact hands the pointer to the page.
 
 import { S, on, fire, itemsOf, isBranch, screenName, pageItems, pageEnv, plural, branchesOf, factsOf, pageName } from "./state.js";
-import { studyRows, branchStatus } from "./boardfacts.js";
+import { studyRows, branchStatus, branchCounts } from "./boardfacts.js";
 import { resizeAreas, resizeFrom, SIDES } from "./hitareas.js";
+import { nameOf } from "./names.js";
 import { $, h, esc, clamp, frScale, api, toast, IC, menu, rmo, timeAgo, loadPage } from "./lib.js";
 import { commitRules, preview, endPreview, undoStyle, idle as stylesIdle } from "./styles.js";
 import * as G from "./gfx.js";
@@ -411,6 +412,7 @@ function makeBoard(it) {
   const el = h(`<div class="bd${it.ghost ? " ghost" : ""}" data-item="${esc(it.id)}"><div class="hit"></div></div>`);
   const b = { id: it.id, el, hit: el.querySelector(".hit"), frame: null, live: false, ready: false, src: "" };
   boardLayer.append(el);
+  if (it.study && !rmo()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: Math.min(it.row || 0, 6) * 50, easing: "ease-out", fill: "backwards" }); // a branch's screens arrive with its row
   B.set(it.id, b);
   return b;
 }
@@ -1108,8 +1110,10 @@ function elScreenRect(id, el) {
   const a = toScreen({ x: it.x + r.left, y: it.y + r.top });
   return { x: a.x, y: a.y, w: r.width * S.cam.z, h: r.height * S.cam.z, rw: Math.round(r.width), rh: Math.round(r.height) };
 }
-// Side by side: each branch's row has a title above its screens' names: the branch, where it
-// stands, and the two things you do with it (open it, or review and merge it).
+// Side by side: each branch's row has a title: the branch, where it stands, how much it changed,
+// and what you do with it (open it, review and merge it, or connect an agent when it's waiting for
+// one). A row arrives rather than appears, a new one is marked for a moment, an agent at work
+// shimmers, and becoming ready is noticed. All of it is still under reduced motion.
 function drawRowTitles() {
   const rows = new Map(); // branch id → its first screen (top-left of the row)
   for (const g of GH.values()) {
@@ -1117,17 +1121,25 @@ function drawRowTitles() {
     const a = rows.get(g.env);
     if (!a || g.y < a.y || (g.y === a.y && g.x < a.x)) rows.set(g.env, g);
   }
+  const connected = !!(S.ws?.agent || (S.ws?.harnesses || []).length);
   for (const [id, g] of rows) {
     const env = S.envs.get(id);
     if (!env) continue;
     let t = HUD.rows.get(id);
     if (!t) {
-      t = h(`<div class="srow" data-env="${esc(id)}">${IC.fork}<b></b><span class="tagro"></span><button type="button" class="ghbtn sm" data-a="open">Open</button><button type="button" class="createbtn sm" data-a="review">Review and merge</button></div>`);
+      t = h(`<div class="srow" data-env="${esc(id)}">${IC.fork}<b></b><span class="tagro"></span><span class="chg" hidden></span><button type="button" class="dbtn sm" data-a="connect" hidden>Connect</button><button type="button" class="ghbtn sm" data-a="open">Open</button><button type="button" class="createbtn sm" data-a="review">Review and merge</button></div>`);
       t.addEventListener("pointerdown", (e) => e.stopPropagation());
       t.querySelector('[data-a="open"]').onclick = () => fire("go", id);
       t.querySelector('[data-a="review"]').onclick = () => fire("review", id);
+      t.querySelector('[data-a="connect"]').onclick = () => fire("connect");
       hud.append(t);
       HUD.rows.set(id, t);
+      if (!rmo()) {
+        const delay = Math.min(g.row || 0, 6) * 50;
+        t.animate([{ opacity: 0, transform: "translateY(calc(-100% + 10px))" }, { opacity: 1, transform: "translateY(-100%)" }], { duration: 260, delay, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+        // just made (by a request a moment ago): a ring that lets go of it
+        if (Date.now() - Date.parse(env.branch?.at || env.created || 0) < 12000) t.animate([{ outline: "2px solid var(--text-accent)", outlineOffset: "2px" }, { outline: "2px solid transparent", outlineOffset: "8px" }], { duration: 1400, delay: delay + 200, easing: "ease-out" });
+      }
     }
     const s = screenRect(g);
     t.style.left = s.x + "px";
@@ -1135,11 +1147,23 @@ function drawRowTitles() {
     const f = factsOf(id);
     const st = branchStatus(f);
     const name = t.querySelector("b"),
-      tag = t.querySelector(".tagro");
+      tag = t.querySelector(".tagro"),
+      chg = t.querySelector(".chg");
     if (name.textContent !== env.name) name.textContent = env.name;
-    if (tag.textContent !== st.label) tag.textContent = st.label;
-    tag.className = `tagro${st.tone === "ok" ? " ok" : st.tone === "warn" ? " warn" : st.tone === "busy" ? " info" : ""}`;
+    const was = tag.textContent;
+    if (was !== st.label) {
+      tag.textContent = st.label;
+      // it was being worked on and now it's ready: the one change of state worth a glance
+      if (was && st.tone === "ok" && !rmo()) tag.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+    const cls = `tagro${st.tone === "ok" ? " ok" : st.tone === "warn" ? " warn" : st.tone === "busy" ? " info" : ""}${f.working ? " shimmer" : ""}`;
+    if (tag.className !== cls) tag.className = cls;
+    const n = branchCounts({ changes: f.changes });
+    if (chg.textContent !== n) chg.textContent = n;
+    chg.hidden = !n;
+    if (n) chg.title = (S.diffs.get(id)?.changes || []).slice(0, 6).map((c) => c.label).join("\n");
     t.querySelector('[data-a="review"]').hidden = !f.changes;
+    t.querySelector('[data-a="connect"]').hidden = connected || !f.queued || !!f.working; // waiting, with no agent to wait for
   }
   for (const [id, t] of HUD.rows) if (!rows.has(id)) (t.remove(), HUD.rows.delete(id));
 }
@@ -1386,7 +1410,7 @@ export function drawHud() {
     placeBox(HUD.sel, screenRect(rectOf(item(s.item))), null);
   } else if (s?.kind === "el" && S.mode === "design") {
     selRect = elScreenRect(s.item, s.el);
-    placeBox(HUD.sel, selRect, selRect ? s.info?.label || s.el.localName : null);
+    placeBox(HUD.sel, selRect, selRect ? nameOf(s.el) : null);
     // an element at the top of its board would put its tag over the board's title: tag it below instead
     const bt = selRect && item(s.item) ? screenRect(item(s.item)) : null;
     if (bt && selRect.y - bt.y < 24) HUD.sel.classList.add("flip");
@@ -2997,7 +3021,7 @@ function onContext(e) {
   const many = selIds().length > 1;
   if (s?.kind === "el") {
     items = [
-      { head: s.info?.label || "Element" },
+      { head: s.el ? nameOf(s.el) : "Layer" },
       { label: "Select parent", kbd: K("⇧Enter"), onClick: () => walkEl("parent") },
       { label: "Select first child", kbd: "Enter", onClick: () => walkEl("child") },
       { label: "Select next", kbd: "Tab", onClick: () => walkEl("next") },

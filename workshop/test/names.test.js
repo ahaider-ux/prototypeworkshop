@@ -1,0 +1,59 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { plainName } from "../ui/names.js";
+
+// A layer is called what a designer would call it, not its selector.
+test("names: what the page calls it comes first", () => {
+  assert.equal(plainName({ tag: "input", label: "Search or chat", classes: ["sb-search"] }), "Search or chat");
+  assert.equal(plainName({ tag: "img", label: "  Team   photo ", classes: ["hero"] }), "Team photo");
+  assert.equal(plainName({ tag: "button", label: "Close", text: "×" }), "Close");
+  // a box's label is its name when it is one, not when it's a sentence about clicking it
+  assert.equal(plainName({ tag: "div", id: "pageHome", label: "Projects" }), "Projects");
+  assert.equal(plainName({ tag: "div", classes: ["hm-card"], label: "Open Acquisition of Northshore Logistics" }), "Card");
+  assert.equal(plainName({ tag: "div", label: "Open Acquisition of Northshore Logistics" }), "Open Acquisition of Northsh…", "with nothing better, the sentence clipped");
+  assert.equal(plainName({ tag: "div", label: "Open Acquisition of Northshore Logistics", leaf: true }), "Open Acquisition of Northsh…");
+});
+
+test("names: a text layer is named by its text", () => {
+  assert.equal(plainName({ tag: "h3", text: "Acquisition of Northshore Logistics", classes: ["hm-ttl"] }), "Acquisition of Northshore L…");
+  assert.equal(plainName({ tag: "button", text: "New Project", classes: ["btn", "primary"] }), "New Project");
+  assert.equal(plainName({ tag: "span", text: " Active ", leaf: true, classes: ["tag"] }), "Active");
+  assert.equal(plainName({ tag: "a", text: "Templates" }), "Templates");
+  // a box that merely contains some loose text among other things is not that text
+  assert.equal(plainName({ tag: "div", text: "·", classes: ["hm-card"], leaf: false }), "Card");
+});
+
+test("names: a container is named after its id or class, read as words", () => {
+  assert.equal(plainName({ tag: "div", classes: ["hm-card"] }), "Card");
+  assert.equal(plainName({ tag: "div", id: "pageHome" }), "Page home");
+  assert.equal(plainName({ tag: "div", id: "poOv" }), "Overlay");
+  assert.equal(plainName({ tag: "div", classes: ["crumb"] }), "Breadcrumb");
+  assert.equal(plainName({ tag: "div", classes: ["sidebar"] }), "Sidebar");
+  assert.equal(plainName({ tag: "div", id: "hmGrid" }), "Grid");
+  assert.equal(plainName({ tag: "div", classes: ["grid"] }), "Group", "a class that is only a layout word is not a name");
+  assert.equal(plainName({ tag: "div", classes: ["active", "open", "nav-item"] }), "Navigation item");
+  assert.equal(plainName({ tag: "div", classes: ["content"] }), "Content");
+  assert.equal(plainName({ tag: "section", classes: ["project_list_header"] }), "Project list header");
+});
+
+test("names: noise is not a name", () => {
+  // hashes, utility classes and state classes say nothing: fall back to what kind of thing it is
+  assert.equal(plainName({ tag: "div", classes: ["css-1a2b3c", "flex", "p-4"] }), "Group");
+  assert.equal(plainName({ tag: "div" }), "Group");
+  assert.equal(plainName({ tag: "div", classes: ["pjc-dt"] }), "Group", "an abbreviation nobody can read is not a name");
+  assert.equal(plainName({ tag: "div", classes: ["pjc-details"] }), "Details");
+  assert.equal(plainName({ tag: "ul", classes: ["x1"] }), "List");
+  assert.equal(plainName({ tag: "svg", classes: ["ic"] }), "Icon");
+  assert.equal(plainName({ tag: "div", role: "dialog" }), "Dialog");
+  assert.equal(plainName({}), "Group");
+});
+
+test("names: controls are named by what they are", () => {
+  assert.equal(plainName({ tag: "input", type: "checkbox" }), "Checkbox");
+  assert.equal(plainName({ tag: "input", type: "text" }), "Field");
+  assert.equal(plainName({ tag: "select" }), "Dropdown");
+  assert.equal(plainName({ tag: "nav" }), "Navigation");
+  assert.equal(plainName({ tag: "nav", classes: ["sidebar"] }), "Sidebar", "a name of its own beats the kind");
+  assert.equal(plainName({ tag: "button" }), "Button");
+  assert.equal(plainName({ tag: "img" }), "Image");
+});
