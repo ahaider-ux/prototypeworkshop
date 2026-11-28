@@ -693,7 +693,6 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .brtag:hover{background:var(--bg-hover)}
 .brtag .ic{width:12px;height:12px;color:var(--text-secondary)}
 .brtag .n{font:500 12px/1 var(--fakt);color:var(--text-accent)}
-.ctog{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);cursor:pointer}
 
 /* review and merge */
 .rvg{display:flex;flex-direction:column}
@@ -811,22 +810,33 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .tbtool:focus-visible{outline:2px solid var(--ring-default);outline-offset:1px}
 #tb[data-g="edit"] .tbrow [data-g="mark"],#tb[data-g="mark"] .tbrow [data-g="edit"]{display:none}
 @media (prefers-reduced-motion:reduce){.tbtool:active{transform:none}}
-/* the Agent composer's choice of how many versions to make */
-.cvers{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);margin-left:4px;white-space:nowrap}
-.acomp .ctog{white-space:nowrap}
-.cvers .segds{height:28px}
-.cvers .segds button{min-width:24px;height:24px;padding:0 6px;font-size:12px}
-/* The canvas prompt: what to do next, with the button that does it, above the tools. Dark, like a
-   tooltip, so it reads as a word from the app and not as another toolbar. */
-.cprompt{position:absolute;z-index:24;left:calc(var(--lw) + (100% - var(--lw) - var(--rw)) / 2);bottom:124px;transform:translateX(-50%);height:44px;display:flex;align-items:center;gap:10px;padding:0 6px 0 8px;border-radius:99px;background:var(--tip-bg);color:var(--tip-ink);box-shadow:var(--sh-md);white-space:nowrap;max-width:calc(100% - var(--lw) - var(--rw) - 32px)}
+/* The canvas bar, top to bottom: what to do next (while there are first steps left), the ask box,
+   then what you're doing and its tools on one line. It is as wide as a sentence needs. */
+#tb{width:min(720px,calc(100% - var(--lw) - var(--rw) - 24px));max-width:none;gap:8px;padding:8px;border-radius:24px;container:tb / inline-size}
+#tb .tbline{display:flex;align-items:center;gap:8px;min-width:0}
+#tb .tbmodes{align-self:auto;flex-shrink:0}
+#tb .tbrow{flex:1;min-width:0;justify-content:flex-end}
+@container tb (max-width:640px){#tb .tbtool .tl{display:none}#tb .tbtool{padding:0 10px}}
+/* the ask box: the one thing the bar is for */
+.tbask{display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 14px;border-radius:16px;background:var(--bg-input);box-shadow:inset 0 0 0 1px var(--border-default);transition:box-shadow 120ms ease}
+.tbask:focus-within{box-shadow:inset 0 0 0 1.5px var(--text-primary)}
+.tbask textarea{flex:1;min-width:0;height:32px;max-height:120px;padding:6px 0;resize:none;background:none;outline:none;font-size:14px;line-height:20px} /* the box shows the focus, not the field inside it */
+.tbask textarea::placeholder{color:var(--text-placeholder)}
+.askchips{display:flex;align-items:center;gap:4px;height:32px;flex-shrink:0;max-width:44%;overflow:hidden}
+.askchips:empty{display:none}
+.askv{display:inline-flex;align-items:center;gap:6px;height:32px;flex-shrink:0;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.askv[hidden]{display:none}
+.askv .segds{height:28px}
+.askv .segds button{min-width:24px;height:24px;padding:0 6px;font-size:12px}
+@container tb (max-width:520px){.askv .k{display:none}}
+/* what to do next: a line at the top of the bar, with the button that does it */
+.cprompt{display:flex;align-items:center;gap:8px;height:32px;padding:0 2px 0 4px;min-width:0}
 .cprompt[hidden]{display:none}
-.cprompt .cpn{font:600 12px/1 var(--fakt);font-variant-numeric:tabular-nums;padding:4px 8px;border-radius:99px;background:color-mix(in srgb,var(--tip-ink) 16%,transparent)}
-.cprompt .cpt{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis}
-.cprompt .dbtn.sm{height:32px;background:var(--tip-ink);color:var(--tip-bg);box-shadow:none}
-.cprompt .dbtn.sm:hover{background:color-mix(in srgb,var(--tip-ink) 88%,var(--tip-bg))}
-.cprompt .ib24{width:28px;height:28px;border-radius:99px;color:var(--tip-ink);opacity:.7}
-.cprompt .ib24:hover{opacity:1;background:color-mix(in srgb,var(--tip-ink) 14%,transparent)}
-.inktray:not([hidden])~.cprompt,.app.present .cprompt{display:none} /* a tray is open there, or the prototype has the window */
+.cprompt .cpn{font:600 12px/1 var(--fakt);font-variant-numeric:tabular-nums;padding:4px 8px;border-radius:99px;background:var(--raise-ink);color:var(--on-primary);flex-shrink:0}
+.cprompt .cpt{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cprompt .dbtn.sm{height:28px;flex-shrink:0}
+.cprompt .ib24{width:28px;height:28px;border-radius:99px;color:var(--text-secondary);flex-shrink:0}
+.cprompt .ib24:hover{background:var(--bg-hover);color:var(--text-primary)}
 /* Side by side: a branch's row has a title above its screens' names: the branch, where it stands,
    and Open / Review and merge. It keeps its size at any zoom, like the frame titles. */
 .srow{position:absolute;transform:translateY(-100%);height:36px;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px;background:var(--bg-layer);border:.5px solid var(--border-subtle);box-shadow:var(--sh-sm);white-space:nowrap;pointer-events:auto;font-size:12px}
@@ -839,8 +849,6 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 /* Run lives in each frame's title; the bar only offers Stop while a frame is running. Asking an
    agent is the bar's one main action: the ink pill */
 .tb #interactBtn:not([aria-pressed="true"]){display:none}
-.tb #askBtn{background:var(--raise-ink);color:var(--on-primary);margin-left:4px}
-.tb #askBtn:hover{background:var(--raise-ink);opacity:.88}
 .banner .dbtn.sm,.banner .createbtn.sm,.banner .ghbtn.sm{height:32px;border-radius:99px;padding:0 12px}
 .ttabs button,.tab{border-radius:99px}
 .tab{padding:0 6px 0 12px} /* the close button sits in the right padding: 12 to the text, 6 + 20 to the edge */
@@ -907,7 +915,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .cv.mode-prototype .inks{opacity:.7}
 .app.present .inks{display:none}
 /* the pen tray: a glass capsule above the toolbar while drawing */
-.inktray{position:absolute;z-index:25;left:calc(var(--lw) + (100% - var(--lw) - var(--rw)) / 2);bottom:118px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass)}
+.inktray{position:absolute;z-index:25;left:calc(var(--lw) + (100% - var(--lw) - var(--rw)) / 2);bottom:calc(var(--tbh,150px) + 28px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass)}
 .inktray .ib32{width:34px;height:34px;border-radius:99px}
 .inktray .vsep{width:1px;height:20px;background:var(--border-subtle);margin:0 6px}
 .inkdot{width:22px;height:22px;border-radius:99px;background:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text-primary) 14%,transparent);margin:0 2px;transition:box-shadow 120ms ease}

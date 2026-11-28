@@ -374,7 +374,9 @@ test("ui: the canvas bar shows one mode's labelled tools at a time", () => {
   assert.deepEqual(tools, ["move:edit:Select", "hand:edit:Hand", "frame:edit:Frame", "note:mark:Note", "box:mark:Highlight", "arrow:mark:Arrow", "comment:mark:Comment", "draw:mark:Draw"]);
   assert.equal((bar.match(/data-tool="/g) || []).length, tools.length, "no tool without a name and a mode");
   assert.match(bar, /id="bringBtn"[^>]*data-g="edit"/);
-  assert.match(bar, /id="askBtn"/);
+  assert.match(bar, /<form class="tbask" id="tbAsk"/, "asking is a box in the bar, not a button that opens a panel");
+  assert.ok(!/id="askBtn"/.test(bar));
+  assert.match(bar, /<div class="tbline">\s*<div class="tbmodes"/, "what you're doing and its tools share one line");
   const cv = read("canvas.js");
   assert.match(cv, /const MARK = new Set\(\["note", "box", "arrow", "comment", "draw"\]\);/);
   const fn = cv.slice(cv.indexOf("export function setTool("), cv.indexOf("export function setTool(") + 700);
@@ -494,7 +496,7 @@ test("ui: the editor shows each thing once", () => {
   assert.ok(!/fire\("branch"/.test(mainBar), "creating a branch stays in the Branches list");
   const css = read("app.css");
   assert.match(css, /\.tb #interactBtn:not\(\[aria-pressed="true"\]\)\{display:none\}/);
-  assert.match(css, /\.tb #askBtn\{background:var\(--raise-ink\)/);
+  assert.match(css, /\.tbask\{[^}]*box-shadow:inset 0 0 0 1px var\(--border-default\)/);
   assert.match(read("canvas.js"), /run\.classList\.toggle\("on", !it\.ghost && s\.w >= 120\);/, "Run doesn't come and go with the pointer");
 });
 
@@ -621,18 +623,29 @@ test("ui: a page shows its branches side by side with it", () => {
 // Trying an idea several ways is one request: from Main, the Agent composer asks for 1, 2 or 3
 // versions. More than one makes a request per version, each on its own branch, and shows the
 // branches side by side under Main instead of leaving for one of them.
-test("ui: asking for several versions puts each on its own branch, side by side", () => {
+test("ui: asking happens under the canvas, and the answer hangs under the original", () => {
   const panels = read("panels.js");
-  const chat = panels.slice(panels.indexOf("function renderChat"), panels.indexOf("function turnView"));
-  assert.match(chat, /segmented\(\[1, 2, 3\]\.map\(\(n\) => \(\{ value: n, label: String\(n\) \}\)\), versions,/);
-  assert.match(chat, /\$\{onMain \? `<label class="ctog">.*<span class="cvers"/, "only from Main: a branch's request stays on the branch");
-  assert.match(chat, /const n = onMain \? versions : 1;/);
-  assert.match(chat, /for \(const r of versionRequests\(prompt, n\)\.reverse\(\)\) await api\("tasks", \{ method: "POST", body: \{ env: env\.id, prompt: r\.prompt, selection, branch: true, branchName: r\.name \} \}\);/);
-  assert.match(chat, /fire\("tasks-changed", \{\}\);\n\s*fire\("versions-started", n\);/, "it stays on Main: no branch is opened in its place");
-  assert.match(chat, /aria-checked="\$\{S\.chatOnBranch \|\| versions > 1\}"/, "several versions are several branches");
+  const html = read("index.html");
+  // one place to ask: the box in the canvas bar. The Agent tab is the record, with no box of its own.
+  assert.match(html, /<form class="tbask" id="tbAsk"[^>]*>.*id="askChips".*<textarea id="askIn".*id="askV".*id="askSend"/);
+  const chat = panels.slice(panels.indexOf("function renderChat"), panels.indexOf("// ----- the ask box"));
+  assert.ok(!/<textarea/.test(chat), "the thread has no composer");
+  const ask = panels.slice(panels.indexOf("export function renderAsk"), panels.indexOf("function turnView"));
+  // what it will change follows the selection
+  assert.match(ask, /\$\("askIn"\)\.placeholder = `Ask for a change to \$\{layer \|\| frame \|\| pageName\(env\)\}`;/);
+  // from Main a request always gets a branch, one per version, and nothing navigates away
+  assert.match(ask, /segmented\(\[1, 2, 3\]\.map\(\(n\) => \(\{ value: n, label: String\(n\) \}\)\), versions,/);
+  assert.match(ask, /v\.hidden = !onMain;/, "versions are for Main: a branch's request stays on the branch");
+  assert.match(ask, /for \(const r of \[\.\.\.reqs\]\.reverse\(\)\) await api\("tasks", \{ method: "POST", body: \{ env: env\.id, prompt: r\.prompt, selection, branch: true,/);
+  assert.match(ask, /fire\("tasks-changed", \{\}\);/, "it stays on Main: no branch is opened in its place");
+  assert.ok(!/chatOnBranch/.test(panels + read("state.js")), "Main is never changed directly by a request");
+  assert.match(ask, /if \(e\.key === "Enter" && !e\.shiftKey && !e\.isComposing\) \(e\.preventDefault\(\), sendAsk\(\)\);/);
   const app = read("app.js");
-  const on = app.slice(app.indexOf('on("versions-started"'), app.indexOf('on("diff", () => S.view === "home"'));
-  assert.match(on, /await loadWorkspace\(\);[\s\S]*fire\("studies", true\);/);
+  const on = app.slice(app.indexOf('on("asked"'), app.indexOf('on("diff", () => S.view === "home"'));
+  assert.match(on, /await loadWorkspace\(\);[\s\S]*fire\("studies", true\);/, "the new branch is shown under the page it came from");
+  // with nothing selected the inspector has nothing to say, bar a branch's changes; a page's name and brief are settings
+  assert.match(panels, /if \(!s\) return designPage\(body, pageEnv\(\), "changes"\);/);
+  assert.match(panels, /designPage\(body, env, "page"\);/);
 });
 
 // What you grab to resize is an area around the selection (ui/hitareas.js), not the small squares
@@ -667,7 +680,7 @@ test("ui: first steps take a new person from first open to merged", () => {
   // progress is this person's, kept in this browser, marked where each thing is actually done
   assert.match(app, /const STEPS_KEY = "atelier-steps";/);
   assert.match(app, /if \(changed\) markStep\("open"\);/);
-  assert.match(app, /markStep\("branch", \{ quiet: true \}\);/);
+  assert.ok((app.match(/markStep\("branch", \{ quiet: true \}\);/g) || []).length >= 2, "creating a branch, and asking from Main (which makes one)");
   assert.match(app, /if \(d\?\.created\) markStep\("ask"\);/);
   assert.match(app, /markStep\("merge", \{ quiet: true \}\);/);
   assert.match(app, /if \(on\) markStep\("connect", \{ quiet: !document\.querySelector\("#modal\.open"\) \}\);/);

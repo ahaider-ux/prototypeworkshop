@@ -81,7 +81,7 @@ export function viewRect() {
     rw = parseFloat(st.getPropertyValue("--rw")) || 0;
   const r = S.rulers === false ? 0 : RULER;
   const banner = $("banner").childElementCount ? 84 : r;
-  return { x0: lw + r, y0: banner, x1: cv.clientWidth - rw, y1: cv.clientHeight - ($("cprompt")?.hidden === false ? 180 : 124) }; // above the canvas bar (its modes and their tools)
+  return { x0: lw + r, y0: banner, x1: cv.clientWidth - rw, y1: cv.clientHeight - (($("tb")?.offsetHeight || 96) + 36) }; // above the canvas bar (its modes and their tools)
 }
 
 function boardAtPoint(p) {
@@ -1901,7 +1901,7 @@ async function sendToAgent(c, text, b) {
     const onMain = env && !isBranch(env);
     const sel = c.selector ? { selector: c.selector, label: c.selector.split(" ").pop() } : null;
     const t = await api("tasks", { method: "POST", body: { env: b.env, prompt: text.replace(/(^|\s)@agent\b/gi, " ").trim(), selection: sel, branch: onMain } });
-    toast("Sent to an agent", onMain ? "It works on a new branch; Main stays as it is" : "Its changes show up on this branch", { label: "Show", fn: () => fire("ask-agent", {}) });
+    toast("Sent to an agent", onMain ? "It works on a new branch; Main stays as it is" : "Its changes show up on this branch", { label: "Show", fn: () => fire("left-tab", "agents") });
     return t;
   } catch (e) {
     toast("Couldn't send it to an agent", e.message);

@@ -24,7 +24,7 @@ The first time you open it, Home welcomes you with five **first steps** that go 
 loop once: open a prototype, try an idea on a branch, connect your AI tool, ask an agent for a
 change, review and merge. Each is a button that takes you to where it happens. In a space with
 nothing in it the first step is **Start with the sample**, a small reading-list app with three
-screens, so you don't need a file of your own to begin. Away from Home, a prompt on the canvas above the tools shows
+screens, so you don't need a file of your own to begin. Away from Home, the first line of the canvas bar shows
 how far along you are and what's next, with the button that does it. Progress is yours (kept in this browser), not the space's;
 **Hide** puts the steps away and **Show first steps** in the Atelier menu brings them back.
 
@@ -144,6 +144,14 @@ about), **C** comment on a board, **D** draw. **Prototype** (**P**) runs the sel
 app, as large as the window allows. Pressing a tool's key switches to its mode. **Ask agent** is
 always on the right of the bar.
 
+## Asking for a change
+
+The box in the bar under the canvas is where you ask. Select a frame or a layer first and it says
+what it will change; type what you want and press Enter. From Main the request gets its own branch
+and you stay where you are: the branch appears in a row under Main's screens with how it's going
+(waiting for an agent, agent working, ready to review) and, once it has changes, **Review and
+merge** on the row. On a branch, the request is for that branch. The Agent tab keeps the record.
+
 ## Side by side, and several versions at once
 
 **Side by side** (the page banner, on any page with open branches) hangs each branch's screens in a
@@ -153,7 +161,7 @@ working, waiting for an agent, ready to review, conflicts), **Open** and, once i
 can compare; the rest is a pan away. Double-click a branch's screen to open the branch; come back
 and the rows are still there.
 
-From Main, the Agent composer has **Versions** (1, 2, 3). With more than one, the request goes to
+From Main, the ask box has **Versions** (1, 2, 3). With more than one, the request goes to
 that many agents, each on its own branch named after the request and its number, and the branches
 show side by side at once. Each agent is told it is one of several and to take a different
 direction; they see each other's updates in Activity.

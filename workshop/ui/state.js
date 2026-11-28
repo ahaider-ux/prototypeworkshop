@@ -33,7 +33,6 @@ export const S = {
   showResolved: false,
   notesAll: false,
   placeState: "Default",
-  chatOnBranch: true,
   draftSel: true,
   presenting: null,
   playing: null, // the frame whose prototype is running on the canvas (Play)

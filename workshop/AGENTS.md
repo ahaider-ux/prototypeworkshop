@@ -152,7 +152,7 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   `ui/canvas.js`) hangs each branch's screens in a row under the page's, newest first, each row
   with the branch's name, where it stands, Open and Review and merge; it opens on one screen and the
   newest branch's version of it, and stays on when you come back from a branch. **Versions** (the
-  Agent composer on Main; `versionRequests`) sends one request per version, each on its own
+  ask box on Main; `versionRequests`) sends one request per version, each on its own
   numbered branch, and shows them side by side instead of leaving for one. Words: the thing is a
   branch, the original is Main, the view is Side by side; do not add a second name for any of them.
 - **A selection's targets are areas, not the drawn squares** (`ui/hitareas.js`, tested in
@@ -187,15 +187,25 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   newcomer has made one. Every step's button does the thing on their own work; with nothing in the
   space it starts with the sample (`ui/sample.html`: original, synthetic, no images, fonts or
   network). Don't add a tour of tooltips or a second checklist: one path, real actions.
+- **One journey, on one canvas.** Open a prototype, point at something, ask, see the answer under
+  the original, review it there, merge. Nothing in that path leaves the page you started on. The
+  ask box is always in the canvas bar (`#tbAsk`; `renderAsk`, `sendAsk` in `ui/panels.js`): what it
+  will change follows the selection, Enter sends. From Main a request always gets its own branch
+  (one per version asked for) and you stay on Main with Side by side on, where each branch hangs
+  under the original with how it's going and, once it has changes, Review and merge on its row. A
+  request never changes Main directly. The Agent tab is the record of requests and has no box of
+  its own. With nothing selected the inspector shows nothing (a branch's changes, on a branch); a
+  page's name, brief and removal are in Settings. Before adding a surface, check it isn't a step
+  off this path: the old flow sent you to a tab to ask and to another page to see the answer.
 - **How the interface reads** (after a reference the owner pointed to; its structure, never its
   look or assets). Every button has a shape: filled for a region's one main action (`.createbtn`,
   and the canvas bar's Ask agent), raised for the others (`.dbtn`), outlined for quiet ones
   (`.ghbtn`); bare words are links. One main action per region: the header's, the banner's, the
   canvas bar's. The right panel is a stack of cards on the canvas (`.rtop`, then one `.isec` per
   section); a section's title folds it (`sec()` in `ui/panels.js`, remembered by title). Every
-  control is named in a word; a pictogram alone is not a label. What to do next sits on the canvas
-  above the tools with the button that does it (`#cprompt`, `renderSteps`), not in the header and
-  not in a toast.
+  control is named in a word; a pictogram alone is not a label. What to do next is the first line of the
+  canvas bar with the button that does it (`#cprompt`, `renderSteps`), not in the header and not
+  in a toast.
 - **The slop gate** (`test/slop.test.js`). The marks of hurried or layered work are counted, and
   each count is zero. Copy: no dash used as a pause, no `...`, no filler or sales words, no
   exclamation marks or emoji, no button that doesn't say what it does, no error that says nothing,

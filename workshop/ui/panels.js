@@ -720,7 +720,7 @@ export function renderDesign() {
 }
 function renderDesignInto(body) {
   const s = S.sel;
-  if (!s) return designPage(body, pageEnv());
+  if (!s) return designPage(body, pageEnv(), "changes"); // nothing selected: nothing to inspect, bar a branch's changes
   if (s.kind === "multi") return designMulti(body, selIds());
   if (s.kind === "board") return designBoard(body, s.item);
   if (s.kind === "el") return designEl(body, s);
@@ -741,7 +741,7 @@ async function patchEnv(id, patch) {
 }
 
 const fmt = (v, key = "") => (v === null || v === undefined || v === "" ? (key.startsWith("variant:") ? "default" : key.startsWith("text:") ? "original text" : "none") : String(v));
-function designPage(body, env) {
+function designPage(body, env, part) {
   const id = env.id;
   const branch = isBranch(env);
   const parent = branch ? S.envs.get(env.parent) : null;
@@ -754,9 +754,8 @@ function designPage(body, env) {
     else inp.value = env.name;
   });
   t.querySelector(".ib24").onclick = () => copyText(env.folder || "");
-  body.append(t);
-  body.append(briefSec(env));
-  if (branch) {
+  if (part === "page") body.append(t, briefSec(env));
+  if (branch && part === "changes") {
     const L = sec("Changes on this branch");
     L.append(h(`<div class="lineage"><span>Branch of <b>${esc(pageName(parent))}</b>, made ${esc(timeAgo(env.branch?.at || env.created))}${env.author ? ` by ${esc(env.author)}` : ""}. It reads ${esc(pageName(parent))}'s files until it changes them.</span></div>`));
     if (env.archived) {
@@ -782,7 +781,7 @@ function designPage(body, env) {
   del.querySelector('[data-a="del"]').onclick = () => fire("delete", id);
   const ar = del.querySelector('[data-a="arch"]');
   if (ar) ar.onclick = () => fire("archive", id);
-  body.append(del);
+  if (part === "page") body.append(del);
 }
 
 // several boards and annotations: line them up
@@ -931,6 +930,8 @@ function designBoard(body, bid) {
 // ----- prototype: how this page runs -----
 function renderProto(body) {
   const env = pageEnv();
+  designPage(body, env, "page"); // the page's name, its brief and removing it are settings
+  const last = body.lastElementChild; // the remove buttons go to the end
   envSettings(body, env);
   const cat = env.catalog?.screens?.length ? env.catalog : rootOf(env.id)?.catalog;
   const flows = (cat?.screens || []).filter((s) => s.group === "Flows");
@@ -958,6 +959,7 @@ function renderProto(body) {
   acts.querySelector('[data-a="tab"]').onclick = () => window.open(`/present/${env.id}/`, "_blank", "noopener");
   P.append(acts);
   body.append(P);
+  if (last) body.append(last);
 }
 
 function envSettings(body, env) {
@@ -1539,7 +1541,6 @@ function designAnnotation(body, id) {
 }
 
 // ----- agents: Claude-style turns; from main, a request opens a branch for the agent -----
-let draft = "";
 let versions = 1; // how many versions the next request asks for (from Main): one branch each
 const STATUS = { queued: ["Queued", ""], working: ["Working", "info"], done: ["Done", "ok"], failed: ["Couldn't finish", "err"], cancelled: ["Stopped", ""] };
 const openLogs = new Set();
@@ -1554,81 +1555,103 @@ function renderChat(body, foot, env) {
   const tasks = S.tasks.filter((t) => fam.has(t.env)).slice(-30);
   const onMain = !isBranch(env);
   if (!tasks.length) {
-    const sug = h(`<div class="asug"><span class="h">Ask for a change to ${esc(pageName(env))}. ${onMain ? "It happens on a new branch, so Main only changes when you merge. Ask for 2 or 3 versions and each gets its own branch, side by side under Main." : "It happens on this branch."} Select a frame or a layer first to point at it.</span></div>`);
+    const sug = h(`<div class="asug"><span class="h">Nothing asked yet. Use the box under the canvas: say what you want changed. ${onMain ? "It happens on a new branch under Main, so Main only changes when you merge." : "It happens on this branch."} Select a frame or a layer first to point at it.</span></div>`);
     for (const p of ["Make the sidebar rows denser", "Try a warmer surface for the content card", "Add an empty state to this screen"]) {
       const b = h(`<button type="button">${esc(p)}</button>`);
-      b.onclick = () => {
-        draft = p;
-        const ta = $("lFoot").querySelector("textarea");
-        if (ta) (ta.value = p), ta.focus(), ta.dispatchEvent(new Event("input"));
-      };
+      b.onclick = () => fire("ask-agent", { prompt: p });
       sug.append(b);
     }
     thread.append(sug);
   }
   for (const t of tasks) thread.append(turnView(t, agentName));
   body.append(thread);
-  // composer
-  const s = S.sel;
-  const comp = h(`<div class="acomp"><div class="abar chips"></div><textarea rows="2" aria-label="Request" placeholder="Ask for a change to ${esc(pageName(env))}"></textarea><div class="abar">${onMain ? `<label class="ctog"><button type="button" class="sw" role="switch" aria-checked="${S.chatOnBranch || versions > 1}" aria-label="Work on a new branch"><i></i></button>New branch</label><span class="cvers" data-tip="How many versions to make. Each is its own branch, shown side by side under Main."><span class="k">Versions</span></span>` : ""}<span class="sp"></span><button type="button" class="sendb" aria-label="Send request" disabled>${IC.send}</button></div></div>`);
-  const chips = comp.querySelector(".chips");
-  chips.append(h(`<span class="chip"><span class="l">${onMain ? "Main" : `⑂ ${esc(env.name)}`}</span></span>`));
-  if (s?.kind === "board" || s?.kind === "el") chips.append(h(`<span class="chip"><span class="l">${esc(screenName(S.items.get(s.item)))}</span></span>`));
-  if (s?.kind === "el" && S.draftSel) {
-    const c = h(`<span class="chip" title="${esc(s.info?.selector)}"><span class="l">${esc(s.info?.label || "element")}</span><button type="button" aria-label="Don't attach the selection">${IC.x}</button></span>`);
-    c.querySelector("button").onclick = () => ((S.draftSel = false), renderLeft());
-    chips.append(c);
-  }
-  const sw = comp.querySelector(".sw");
-  // several versions are several branches, so asking for more than one turns "New branch" on
-  if (sw) sw.onclick = () => ((S.chatOnBranch = !(S.chatOnBranch || versions > 1)), (versions = 1), renderLeft());
-  comp.querySelector(".cvers")?.append(segmented([1, 2, 3].map((n) => ({ value: n, label: String(n) })), versions, (v) => ((versions = v), renderLeft()), { label: "Versions" }));
-  const ta = comp.querySelector("textarea");
-  const send = comp.querySelector(".sendb");
-  ta.value = draft;
-  const syncSend = () => (send.disabled = !ta.value.trim());
-  ta.addEventListener("input", () => {
-    draft = ta.value;
-    syncSend();
-    ta.style.height = "auto";
-    ta.style.height = Math.min(160, ta.scrollHeight) + "px";
-  });
-  let busy = false;
-  const go = async () => {
-    const prompt = ta.value.trim();
-    if (!prompt || busy) return;
-    busy = true;
-    send.disabled = true;
-    const selection = s?.kind === "el" && S.draftSel && s.info ? { selector: S.scope === "exact" ? s.info.exactSelector : s.info.selector, label: s.info.label, html: s.info.html, text: s.info.text, styles: s.info.styles } : null;
-    const n = onMain ? versions : 1;
-    try {
-      if (n > 1) {
-        // one request per version, each on its own branch; stay on Main, where they hang side by side
-        // made last to first: branches hang newest first, so version 1 ends up nearest Main
-        for (const r of versionRequests(prompt, n).reverse()) await api("tasks", { method: "POST", body: { env: env.id, prompt: r.prompt, selection, branch: true, branchName: r.name } });
-        draft = "";
-        versions = 1;
-        S.draftSel = true;
-        fire("tasks-changed", {});
-        fire("versions-started", n);
-        return;
-      }
-      const t = await api("tasks", { method: "POST", body: { env: env.id, prompt, selection, branch: !!(onMain && S.chatOnBranch) } });
-      draft = "";
-      S.draftSel = true;
-      fire("tasks-changed", { created: t });
-    } catch (e) {
-      toast("Couldn't send the request", e.message);
-    } finally {
-      busy = false;
-    }
-  };
-  send.onclick = go;
-  ta.addEventListener("keydown", (e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), go()));
-  syncSend();
-  foot.replaceChildren(comp);
+  foot.replaceChildren();
   requestAnimationFrame(() => (body.scrollTop = body.scrollHeight));
-  if (renderChat.focus) (renderChat.focus = false), ta.focus();
+}
+
+// ----- the ask box: under the canvas, always there. One place to ask, wherever you are. -----
+// What it says it will change follows the selection: the page, a frame, or a layer. From Main a
+// request always gets its own branch (several, when versions are asked for), and you stay on Main,
+// where the branch hangs under the original with how it's going.
+let asking = false;
+export function renderAsk() {
+  const env = pageEnv();
+  const chips = $("askChips");
+  if (!env || !chips) return;
+  const onMain = !isBranch(env);
+  const s = S.sel;
+  chips.replaceChildren();
+  const add = (label, onX) => {
+    const c = h(`<span class="chip"><span class="l"></span>${onX ? `<button type="button" aria-label="Don't point at this">${IC.x}</button>` : ""}</span>`);
+    c.querySelector(".l").textContent = label;
+    if (onX) c.querySelector("button").onclick = onX;
+    chips.append(c);
+  };
+  const frame = s?.kind === "board" || s?.kind === "el" ? screenName(S.items.get(s.item)) : "";
+  const layer = s?.kind === "el" && S.draftSel ? s.info?.label || "layer" : "";
+  if (frame) add(frame);
+  if (layer) add(layer, () => ((S.draftSel = false), renderAsk()));
+  $("askIn").placeholder = `Ask for a change to ${layer || frame || pageName(env)}`;
+  const v = $("askV");
+  v.hidden = !onMain;
+  v.replaceChildren();
+  if (onMain) v.append(h(`<span class="k">Versions</span>`), segmented([1, 2, 3].map((n) => ({ value: n, label: String(n) })), versions, (n) => ((versions = n), renderAsk()), { label: "Versions" }));
+}
+async function sendAsk() {
+  const ta = $("askIn");
+  const env = pageEnv();
+  const prompt = ta.value.trim();
+  if (!prompt || !env || asking) return;
+  asking = true;
+  $("askSend").disabled = true;
+  const s = S.sel;
+  const selection = s?.kind === "el" && S.draftSel && s.info ? { selector: S.scope === "exact" ? s.info.exactSelector : s.info.selector, label: s.info.label, html: s.info.html, text: s.info.text, styles: s.info.styles } : null;
+  const onMain = !isBranch(env);
+  try {
+    let n = 0;
+    if (onMain) {
+      // made last to first: branches hang newest first, so version 1 ends up nearest Main
+      const reqs = versionRequests(prompt, versions);
+      for (const r of [...reqs].reverse()) await api("tasks", { method: "POST", body: { env: env.id, prompt: r.prompt, selection, branch: true, ...(r.name ? { branchName: r.name } : {}) } });
+      n = reqs.length;
+      fire("tasks-changed", {});
+    } else {
+      const t = await api("tasks", { method: "POST", body: { env: env.id, prompt, selection, branch: false } });
+      fire("tasks-changed", { created: t });
+    }
+    ta.value = "";
+    ta.style.height = "";
+    versions = 1;
+    S.draftSel = true;
+    fire("asked", { n });
+  } catch (e) {
+    toast("Couldn't send the request", e.message);
+  } finally {
+    asking = false;
+    $("askSend").disabled = !ta.value.trim();
+    renderAsk();
+  }
+}
+function initAsk() {
+  const ta = $("askIn"),
+    send = $("askSend");
+  send.innerHTML = IC.send;
+  ta.addEventListener("input", () => {
+    send.disabled = !ta.value.trim();
+    ta.style.height = "auto";
+    ta.style.height = Math.min(120, ta.scrollHeight) + "px";
+  });
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) (e.preventDefault(), sendAsk());
+    else if (e.key === "Escape") ta.blur();
+    e.stopPropagation(); // typing here is typing, not canvas shortcuts
+  });
+  $("tbAsk").addEventListener("submit", (e) => (e.preventDefault(), sendAsk()));
+  // the trays and the view leave room for the bar, whatever it holds
+  const tb = $("tb");
+  const room = () => (tb.parentElement.style.setProperty("--tbh", tb.offsetHeight + "px"), markDirty());
+  new ResizeObserver(room).observe(tb);
+  room();
 }
 function turnView(t, agentName) {
   const env = S.envs.get(t.env);
@@ -1717,6 +1740,7 @@ export function initPanels() {
   on("sel", () => {
     renderLeft();
     renderRight();
+    renderAsk();
   });
   on("board-ready", (id) => {
     if (S.leftTab === "file") renderLeft();
@@ -1738,12 +1762,14 @@ export function initPanels() {
   });
   on("styles-changed", () => S.sel?.kind === "el" && renderDesign());
   on("focus-label", () => ((renderDesign.focusLabel = true), (S.rightTab = "design"), renderRight()));
+  // asking is the box under the canvas: put the words there (when there are some) and the cursor in it
   on("ask-agent", ({ prompt } = {}) => {
-    S.leftTab = "agents";
     S.draftSel = true;
-    if (prompt) draft = prompt;
-    renderChat.focus = true;
+    const ta = $("askIn");
+    if (prompt) (ta.value = prompt), ta.dispatchEvent(new Event("input"));
     $("frame").classList.remove("ui-off");
-    renderLeft();
+    renderAsk();
+    ta.focus();
   });
+  initAsk();
 }

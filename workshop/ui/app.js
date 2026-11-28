@@ -3,7 +3,7 @@
 import { S, on, fire, envList, boardsOf, itemsOf, isBranch, rootOf, roots, familyOf, pageEnv, protoId, pageItems, pageOf, screenName, plural, pageName } from "./state.js";
 import { $, qa, h, esc, api, events, toast, IC, menu, modal, closeModal, copyText, timeAgo, segmented, dropdown, skeleton, loadingToast, pendingButton, initTips } from "./lib.js";
 import { setTool, addLink, addPicture, initCanvas, sync, fit, fitOpen, fitPair, fitStudies, camNow, flyTo, focusItem, fitRect, selectBoard, clearSel, reloadEnv, markDirty, setMode, importFile, boardOf, openThread, placeScreen, isDragging, selectItem, restoreCam } from "./canvas.js";
-import { initPanels, renderLeft, renderRight, renderBanner, loadVersions, loadDiff } from "./panels.js";
+import { initPanels, renderLeft, renderRight, renderBanner, renderAsk, loadVersions, loadDiff } from "./panels.js";
 import { rulesFor, loadOverrides } from "./styles.js";
 import { loadRecipes } from "./recipes.js";
 import { playIntro } from "./intro.js";
@@ -94,7 +94,7 @@ async function loadTasks() {
     const was = lastStatus.get(t.id);
     if (was && was !== t.status && (t.status === "done" || t.status === "failed")) {
       const env = S.envs.get(t.env);
-      toast(t.status === "done" ? `${t.claimedBy || "The agent"} finished` : `${t.claimedBy || "The agent"} couldn't finish`, `${pageName(env) || t.env}${t.reply ? ` · ${t.reply.slice(0, 120)}` : ""}`, isBranch(env) && t.status === "done" ? { label: "Review and merge", fn: () => openReview(env.id) } : { label: "Show", fn: () => (go(t.env), fire("ask-agent", {})) });
+      toast(t.status === "done" ? `${t.claimedBy || "The agent"} finished` : `${t.claimedBy || "The agent"} couldn't finish`, `${pageName(env) || t.env}${t.reply ? ` · ${t.reply.slice(0, 120)}` : ""}`, isBranch(env) && t.status === "done" ? { label: "Review and merge", fn: () => openReview(env.id) } : { label: "Show", fn: () => (go(t.env), fire("left-tab", "agents")) });
       S.diffs.delete(t.env);
       loadDiff(t.env);
     }
@@ -108,6 +108,7 @@ async function loadTasks() {
 function renderAll() {
   renderTabs();
   renderSteps();
+  renderAsk();
   renderWho();
   renderAgent();
   if (S.view === "home") return renderHome();
@@ -448,8 +449,9 @@ function markStep(id, { quiet = false } = {}) {
   homeKey = "";
   renderSteps();
   if (S.view === "home") return renderHome();
-  if (quiet || st.hidden) return;
-  toast(r.note.title, r.note.text, r.note.next ? { label: r.note.next.cta, fn: () => runStep(r.note.next.id) } : undefined);
+  // the bar's line already says what's next, and stays; only the end of the steps is announced
+  if (quiet || st.hidden || r.note.next) return;
+  toast(r.note.title, r.note.text);
 }
 // On the canvas, above the tools: what to do next, with the button that does it. A toast is gone in
 // seconds and a header is not where the work is; this stays, where the eye is, until the steps are
@@ -1620,7 +1622,6 @@ async function boot() {
   $("wsBtn").onclick = async () => (spaceList || (await loadSpaces()), wsMenu());
   $("uiShow").onclick = toggleUi;
   $("agentBtn").onclick = openConnect;
-  $("askBtn").onclick = () => fire("ask-agent", {});
   $("bringBtn").onclick = () => fire("bring-in");
   on("bring-in", openBringIn);
   $("shareBtn").onclick = () => openShare(S.page);
@@ -1675,14 +1676,19 @@ async function boot() {
     renderBanner();
     requestAnimationFrame(() => (S.studies ? fitStudies() : was && flyTo(beforeStudies)));
   });
-  // Several versions were asked for: their branches exist now, so show them beside this page
-  on("versions-started", async (n) => {
-    markStep("ask", { quiet: true }); // its own toast says what happened
+  // A request went out. From Main it has its own branch (or several): show them under this page,
+  // where they hang with how they're going, instead of leaving for one. n: how many branches (0 on
+  // a branch, where the request is for the branch itself).
+  on("asked", async ({ n } = {}) => {
+    markStep("ask", { quiet: true }); // this toast says what happened
+    if (n) markStep("branch", { quiet: true }); // asking from Main made a branch: that step is done too
+    const connected = !!(S.ws?.agent || (S.ws?.harnesses || []).length);
+    const wait = connected ? undefined : { label: "Connect", fn: () => fire("connect") };
+    if (!n) return toast("Sent to the agent", connected ? "It works on this branch" : "It waits until an agent is connected", wait);
     await loadWorkspace();
     for (const e of envList()) if (e.parent === S.page) loadDiff(e.id);
     fire("studies", true);
-    const hs = S.ws?.harnesses || [];
-    toast(`${n} versions started`, S.ws?.agent || hs.length ? "Each is on its own branch, side by side under this page" : "Each has its own branch under this page. They wait until an agent is connected", S.ws?.agent || hs.length ? undefined : { label: "Connect", fn: () => fire("connect") });
+    toast(n === 1 ? "Sent to the agent" : `${n} versions started`, connected ? (n === 1 ? "It works on its own branch, under this page" : "Each is on its own branch, under this page") : "Waiting under this page until an agent is connected", wait);
   });
   on("diff", () => S.view === "home" && renderHome()); // a branch's counts on the home canvas
   on("archive", (id) => patchArchived(id, true));
@@ -1730,7 +1736,7 @@ async function boot() {
       // the request opened a branch: go to its page, where the agent will work
       await loadWorkspace();
       go(d.created.env);
-      setTimeout(() => fire("ask-agent", {}), 200);
+      setTimeout(() => fire("left-tab", "agents"), 200);
     }
     loadTasks();
   });
