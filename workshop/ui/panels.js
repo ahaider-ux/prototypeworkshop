@@ -155,7 +155,6 @@ export async function loadVersions(id) {
 }
 
 // ======================= LEFT PANEL =======================
-const LEFT = { screens: "Screens", agents: "Agent", recipes: "Recipes", notes: "Notes", history: "Versions", activity: "Activity" };
 // Three tabs, each with its sections: what's in the prototype, the agent, and what happened. S.leftTab
 // is the section showing; a tab remembers the section it was last on.
 const GROUPS = {
@@ -204,8 +203,6 @@ function renderLeftBody() {
   if (!env) return;
   if (S.leftTab === "file") renderFile(head, body);
   else {
-    const sub = { screens: `To place on ${pageName(env)}`, agents: agentLine(), recipes: "Shared ways of working", activity: `Everyone working on ${rootOf(env.id)?.name || "this"}`, notes: S.notesAll ? `Everywhere in ${rootOf(env.id)?.name || ""}` : `On ${pageName(env)}`, history: `Versions of ${pageName(env)}` }[S.leftTab];
-    head.append(h(`<div class="ttl"><b>${LEFT[S.leftTab]}</b><span>${esc(sub)}</span></div>`));
     if (S.leftTab === "screens") renderScreens(body, foot, env);
     else if (S.leftTab === "agents") renderChat(body, foot, env);
     else if (S.leftTab === "recipes") renderRecipes(head, body, env);
@@ -308,11 +305,6 @@ function railBadges() {
   const fam = new Set(familyOf(protoId()).map((x) => x.env.id));
   set("agent", S.tasks.filter((t) => fam.has(t.env) && (t.status === "queued" || t.status === "working")).length);
   set("activity", unseenActivity() + S.comments.filter((c) => !c.parent && !c.resolved && c.env === S.page).length);
-}
-function agentLine() {
-  const ws = S.ws;
-  const hs = ws?.harnesses || [];
-  return hs.length ? `Requests go to ${hs[0].client}` : ws?.agent ? `Requests run with ${ws.agent.name}` : "No agent connected"; // the status row below says who is connected
 }
 
 function pageMeta(e) {
@@ -442,7 +434,7 @@ function landmarkRows(box, bid, d) {
     : null;
   const add = (n, depth) => {
     const open = OPEN.has(n.el);
-    const r = h(`<div class="lrow${near === n.el ? " on" : ""}" role="treeitem" tabindex="0" style="padding-left:${4 + depth * 12}px"><span class="tw${n.kids.length ? (open ? " open" : "") : " none"}">${IC.chevr}</span><span class="t" title="${esc(lname(n.el))}">${esc(nameOf(n.el))}</span>${n.kids.length ? `<span class="x">${n.kids.length}</span>` : ""}</div>`);
+    const r = h(`<div class="lrow${near === n.el ? " on" : ""}" role="treeitem" tabindex="0" style="padding-left:${4 + depth * 12}px"><span class="tw${n.kids.length ? (open ? " open" : "") : " none"}">${IC.chevr}</span><span class="t" title="${esc(lname(n.el))}">${esc(nameOf(n.el))}</span></div>`);
     r.querySelector(".tw").onclick = (e) => {
       e.stopPropagation();
       open ? OPEN.delete(n.el) : OPEN.add(n.el);
@@ -921,7 +913,6 @@ function designBoard(body, bid) {
   } })));
   L.append(h(`<div class="xyrow"><span class="xy"><i>X</i>${b.x}</span><span class="xy"><i>Y</i>${b.y}</span><span class="xy"><i>W</i>${b.w}</span><span class="xy"><i>H</i>${b.h}</span></div>`));
   body.append(L);
-  if (ad?.screen) body.append(h(`<div class="isec"><span class="lineage">Showing ${esc(ad.screen)} now. Open it in Prototype (P) to click through it.</span></div>`));
   const acts = h(`<div class="isec"><div class="u-wrap"><button type="button" class="dbtn sm" data-a="pr">${IC.play}Run</button><button type="button" class="dbtn sm" data-a="dup">${IC.copy}Duplicate</button><button type="button" class="dbtn sm" data-a="agent">${IC.agent}Ask</button></div></div>`);
   acts.querySelector('[data-a="dup"]').onclick = () => placeScreen(b.env, b.screen, b.state).then((it) => it && selectBoard(it.id));
   acts.querySelector('[data-a="pr"]').onclick = () => fire("present", bid);
@@ -1162,24 +1153,8 @@ function designEl(body, s) {
       onCancel: () => endPreview(o.exactOnly ? [el] : targets(), Object.keys(toProps(value))),
     });
   // header: what it is, where it sits, and what an edit applies to
-  const t = h(`<div class="isec"><div class="ititle"><span class="nm">${esc(nameOf(el))}</span><span class="pth"><span>${esc(pageName(env))} · ${esc(screenName(S.items.get(id)))}</span><code class="selc" title="Its selector, for code">${esc(i.label || el.localName)}</code></span></div><div class="crumbs"></div></div>`);
-  const chain = [];
-  for (let x = el; x && x.parentElement && chain.length < 4; x = x.parentElement) chain.unshift(x);
-  for (const x of chain) {
-    const b = h(`<button type="button" class="${x === el ? "cur" : ""}" title="${esc(rt(id)?.label(x) || x.localName)}">${esc(nameOf(x))}</button>`);
-    b.onclick = () => selectEl(id, x);
-    b.onpointerenter = () => setHover(id, x);
-    b.onpointerleave = () => setHover(null, null);
-    t.querySelector(".crumbs").append(b);
-  }
-  if (i.matches > 1) t.append(segmented([{ label: "This element", value: "exact" }, { label: `All ${i.matches} like it`, value: "class" }], S.scope, (v) => ((S.scope = v), renderDesign(), fire("scope")), { full: true, label: "Apply changes to" }));
-  if (env && !isBranch(env)) {
-    // on Main, an edit changes the agreed version: the way to try something first is one press away
-    const note = h(`<span class="lineage">You're editing Main, the version everyone sees. To try an idea first, work on a branch.</span>`);
-    const br = h(`<button type="button" class="dbtn sm u-start">${IC.fork}Create a branch</button>`);
-    br.onclick = () => fire("branch", env.id);
-    t.append(note, br);
-  }
+  const t = h(`<div class="isec"><div class="ititle"><span class="nm" title="${esc(i.label || el.localName)}">${esc(nameOf(el))}</span></div></div>`);
+  if (i.matches > 1) t.append(segmented([{ label: "This layer", value: "exact" }, { label: `All ${i.matches} like it`, value: "class" }], S.scope, (v) => ((S.scope = v), renderDesign(), fire("scope")), { full: true, label: "Apply changes to" }));
   body.append(t);
 
   const r = i.rect || {};
@@ -1359,7 +1334,7 @@ function designEl(body, s) {
     const ta = /center/.test(st["text-align"]) ? "center" : /right|end/.test(st["text-align"]) ? "right" : "left";
     T.append(row("Align", segmented([{ label: "Left", value: "left" }, { label: "Centre", value: "center" }, { label: "Right", value: "right" }], ta, (v) => set({ "text-align": v }, "alignment"), { full: true, label: "Text align" })));
     const inkTok = tokenOf(INKS_, st.color);
-    T.append(h(`<div class="ih"><span class="tokname${inkTok ? "" : " off"}">${esc(inkTok ? inkTok.name : hexOf(st.color))}</span></div>`), swatches(INKS_, inkTok, (tk) => set({ color: tk.css }, "text colour")));
+    T.append(swatches(INKS_, inkTok, (tk) => set({ color: tk.css }, "text colour")));
     if (i.editableText) {
       const tx = h(`<textarea class="afld-ta u-h44" aria-label="Text">${esc(i.text)}</textarea>`);
       tx.addEventListener("change", async () => {
@@ -1380,7 +1355,7 @@ function designEl(body, s) {
 
   // Fill
   const fillTok = tokenOf(FILLS, st["background-color"]);
-  const F = sec("Fill", `<span class="tokname${fillTok ? "" : " off"}">${esc(fillTok ? fillTok.name : hexOf(st["background-color"]))}</span>`);
+  const F = sec("Fill");
   F.append(swatches(FILLS, fillTok, (tk) => set({ "background-color": tk.css }, "fill")));
   body.append(F);
 
@@ -1388,7 +1363,7 @@ function designEl(body, s) {
   const bw = parseFloat(st["border-top-width"]) || 0;
   const hasStroke = bw > 0 && st["border-top-style"] !== "none";
   const stTok = tokenOf(STROKE, st["border-top-color"]);
-  const K = sec("Stroke", hasStroke ? `<span class="tokname${stTok ? "" : " off"}">${esc(stTok ? stTok.name : hexOf(st["border-top-color"]))}</span>` : "");
+  const K = sec("Stroke");
   const WIDTHS = [0, 0.5, 1, 2];
   K.append(row("Width", segmented(WIDTHS.map((n) => ({ label: n ? `${n}` : "None", value: n })), hasStroke ? WIDTHS.find((n) => Math.abs(n - bw) < 0.01) ?? -1 : 0, (n) => set(n ? { "border-style": "solid", "border-width": `${n}px`, ...(hasStroke ? {} : { "border-color": STROKE[1].css }) } : { "border-style": "none", "border-width": null, "border-color": null }, "stroke"), { full: true, label: "Stroke width" })));
   if (hasStroke) K.append(swatches(STROKE, stTok, (tk) => set({ "border-color": tk.css }, "stroke colour")));

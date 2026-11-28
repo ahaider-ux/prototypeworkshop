@@ -456,7 +456,6 @@ test("ui: the home canvas goes deeper, level by level", () => {
   assert.match(css, /\.htile\.hdeep\.chosen\{scale:1\.3;opacity:0;/, "entering it, the block grows and dissolves");
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\.htile\.hdeep\.chosen\{scale:none;opacity:1\}\}/);
   for (const t of ["--sh-card-inv:", "--sh-card-inv-hi:"]) assert.equal(css.split(t).length - 1, 2, `${t} has a dark-mode pair`);
-  assert.match(read("panels.js"), /You're editing Main[^`]*`\);\s*const br = h\(`<button[^`]*Create a branch<\/button>`\);/);
 });
 
 // A frame is editable as it stands, as in Figma: the frame under the pointer and the selected one are

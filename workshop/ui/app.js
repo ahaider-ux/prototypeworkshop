@@ -522,9 +522,8 @@ function firstStepsCard(rs) {
   const el = h(`<section class="fsteps" aria-label="First steps"><header><b>First steps</b><span class="n">${st.count} of ${st.total}</span><span class="sp"></span><button type="button" class="ghbtn sm" data-a="hide">Hide</button></header><ol></ol></section>`);
   const ol = el.querySelector("ol");
   st.steps.forEach((s, i) => {
-    const li = h(`<li class="${s.done ? "done" : s.next ? "next" : ""}"><span class="ck" aria-hidden="true">${s.done ? IC.check : i + 1}</span><b></b><span class="tx"></span></li>`);
+    const li = h(`<li class="${s.done ? "done" : s.next ? "next" : ""}"><span class="ck" aria-hidden="true">${s.done ? IC.check : i + 1}</span><b></b></li>`);
     li.querySelector("b").textContent = s.title;
-    li.querySelector(".tx").textContent = s.text;
     if (s.done) li.append(h(`<span class="st">Done</span>`));
     else {
       // with nothing in the space, opening a prototype means starting with the sample

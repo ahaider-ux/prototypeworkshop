@@ -84,6 +84,20 @@ test("slop: no class is styled that nothing uses, and no part of a look is fixed
   assert.ok(fixed.length <= 1, `fixed inline styles:\n${fixed.join("\n")}`); // one: the agent log's box, a scrolling pane with a look of its own
 });
 
+// Calm, after the owner's references: text is ink, a status is a word with a small light beside it,
+// and corners are squared. Only things that are round by nature stay round.
+test("slop: text is ink, and only round things are round", () => {
+  // colour as text: nothing but the canvas's own marks (arrows, the intro's art, an open thread's tick)
+  const coloured = rules.filter((r) => /(^|;)\s*color:\s*var\(--text-(accent|success)\)/.test(r.body)).map((r) => r.sel.replace(/\s+/g, " "));
+  const allowed = /^(\.wires|\.ip\b|\.pv\b|\.cpop \.phd|\.srow \.tct|\.fsteps li\.done \.ck)/;
+  assert.deepEqual(coloured.filter((sel) => !sel.split(",").every((x) => allowed.test(x.trim()))), [], "text in a colour");
+  assert.match(css, /\.tagro\.info::before,\.tagro\.ok::before,\.tagro\.warn::before,\.tagro\.err::before\{content:"";width:6px;height:6px;/, "a status's colour is a light beside the word");
+  // pills: a full round is for dots, avatars, counts, switches, knobs and the round send button
+  const round = /^(\.tct|\.sw|\.sw i|\.dots i|\.chip button|\.sendb|\.who \.av \.on|\.av|\.algrid button::before|\.box \.lb i|\.pin|\.hdot|\.nf \.knob|\.inkdot|\.inksz|\.inksz i|\.arow \.av|\.pin \.pi|\.pin\.unread::after|\.cav|\.fi\.unread::after|\.rail>button\[data-t\] \.tct|\.ltabs \[data-t\] \.tct|\.fsteps li \.ck|\.lrn-bars i|\.ccomp \.csend|\.tagro\.[a-z]+::before)$/;
+  const pills = rules.filter((r) => /border-radius:\s*99px/.test(r.body)).flatMap((r) => r.sel.split(",").map((x) => x.replace(/\s+/g, " ").trim()));
+  assert.deepEqual(pills.filter((x) => !round.test(x)), [], "a pill where a squared corner belongs");
+});
+
 // ---- the code ----
 test("slop: nothing is left over in the scripts", () => {
   const all = Object.fromEntries(JS.map((f) => [f, read(f)]));

@@ -221,6 +221,15 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   control is named in a word; a pictogram alone is not a label. What to do next is the first line of the
   canvas bar with the button that does it (`#cprompt`, `renderSteps`), not in the header and not
   in a toast.
+- **Calm.** After the owner's references (a mail client mock, Paper, Granola): less on the page,
+  and what's left is plain. Text is ink; a status is a word with a small coloured light beside it
+  (`.tagro` and its `::before`), never coloured text. Corners are squared: 6px for tags and chips,
+  8px for buttons and controls, 12px for panels, cards and the bar; a full round is only for
+  things round by nature (dots, avatars, counts, switches, the send button). No helper sentence
+  under a control, no second title above a list, no token name or selector as a detail (they are
+  tooltips), no counts beside every row. Before adding a line of small text, ask whether the
+  thing is clear without it; if it isn't, fix the thing. `test/slop.test.js` holds the colour and
+  corner rules.
 - **The slop gate** (`test/slop.test.js`). The marks of hurried or layered work are counted, and
   each count is zero. Copy: no dash used as a pause, no `...`, no filler or sales words, no
   exclamation marks or emoji, no button that doesn't say what it does, no error that says nothing,
