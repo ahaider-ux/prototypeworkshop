@@ -81,7 +81,7 @@ export function viewRect() {
     rw = parseFloat(st.getPropertyValue("--rw")) || 0;
   const r = S.rulers === false ? 0 : RULER;
   const banner = $("banner").childElementCount ? 84 : r;
-  return { x0: lw + r, y0: banner, x1: cv.clientWidth - rw, y1: cv.clientHeight - 124 }; // above the canvas bar (its modes and their tools)
+  return { x0: lw + r, y0: banner, x1: cv.clientWidth - rw, y1: cv.clientHeight - ($("cprompt")?.hidden === false ? 180 : 124) }; // above the canvas bar (its modes and their tools)
 }
 
 function boardAtPoint(p) {

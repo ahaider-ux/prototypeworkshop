@@ -180,13 +180,22 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
 - **A new person reaches working, and the end of the loop.** First steps (`ui/firststeps.js`,
   tested in `test/firststeps.test.js`; `markStep`, `runStep`, `firstStepsCard`, `renderSteps` in
   `ui/app.js`) are the studio loop once, in order: open, branch, connect, ask, merge. Home shows
-  them as a card under a welcome; everywhere else a chip in the header says how far along and
-  what's next, because a toast is gone in seconds. A step is marked where the thing is really done
+  them as a card under a welcome; everywhere else a prompt on the canvas, above the tools, says how
+  far along and what's next with the button that does it, because a toast is gone in seconds. A step is marked where the thing is really done
   (opening a page, creating a branch, sending a request, merging, a tool connecting), and progress
   is the person's (this browser), not the space's: a team's space has branches and merges before a
   newcomer has made one. Every step's button does the thing on their own work; with nothing in the
   space it starts with the sample (`ui/sample.html`: original, synthetic, no images, fonts or
   network). Don't add a tour of tooltips or a second checklist: one path, real actions.
+- **How the interface reads** (after a reference the owner pointed to; its structure, never its
+  look or assets). Every button has a shape: filled for a region's one main action (`.createbtn`,
+  and the canvas bar's Ask agent), raised for the others (`.dbtn`), outlined for quiet ones
+  (`.ghbtn`); bare words are links. One main action per region: the header's, the banner's, the
+  canvas bar's. The right panel is a stack of cards on the canvas (`.rtop`, then one `.isec` per
+  section); a section's title folds it (`sec()` in `ui/panels.js`, remembered by title). Every
+  control is named in a word; a pictogram alone is not a label. What to do next sits on the canvas
+  above the tools with the button that does it (`#cprompt`, `renderSteps`), not in the header and
+  not in a toast.
 - **The slop gate** (`test/slop.test.js`). The marks of hurried or layered work are counted, and
   each count is zero. Copy: no dash used as a pause, no `...`, no filler or sales words, no
   exclamation marks or emoji, no button that doesn't say what it does, no error that says nothing,

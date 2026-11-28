@@ -668,7 +668,30 @@ export function renderBanner() {
 }
 
 // ======================= RIGHT PANEL =======================
-const sec = (title, extra = "") => h(`<div class="isec"><div class="ih"><b>${esc(title)}</b>${extra}</div></div>`);
+// A section of a panel: its title and what's in it. The title folds it away (remembered by title, in
+// this browser), so a long inspector can be cut down to what you're working on.
+const FOLD_KEY = "atelier-folded";
+const folded = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(FOLD_KEY) || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+const sec = (title, extra = "") => {
+  const shut = folded().includes(title);
+  const el = h(`<div class="isec${shut ? " shut" : ""}"><div class="ih"><button type="button" class="fold" aria-expanded="${!shut}">${IC.chev}<b>${esc(title)}</b></button>${extra}</div></div>`);
+  const btn = el.querySelector(".fold");
+  btn.onclick = () => {
+    const now = el.classList.toggle("shut");
+    btn.setAttribute("aria-expanded", String(!now));
+    try {
+      localStorage.setItem(FOLD_KEY, JSON.stringify([...new Set(now ? [...folded(), title] : folded().filter((t) => t !== title))].slice(-60)));
+    } catch {}
+  };
+  return el;
+};
 const row = (k, v, stack = false) => {
   const r = h(`<div class="irow${stack ? " stack" : ""}"><span class="k">${esc(k)}</span><span class="v"></span></div>`);
   if (typeof v === "string") r.querySelector(".v").innerHTML = v;
@@ -998,9 +1021,9 @@ const LEADING = [1.2, 1.3, 1.45, 1.5];
 // the value and a click or drag anywhere sets it; without one, dragging scrubs from where it was.
 // Type a value (click it, or focus and type), step with the arrow keys (Shift ×10), Esc cancels.
 // It previews while you drag or step, and saves when you let go.
-function numField(label, value, { onLive, onCommit, onCancel, step = 1, min = -100000, max = 100000, range = null, suffix = "", title = label, k = label, icon = "" } = {}) {
+function numField(label, value, { onLive, onCommit, onCancel, step = 1, min = -100000, max = 100000, range = null, suffix = "", title = label, k = label } = {}) {
   const v0 = Number.isFinite(+value) ? Math.round(+value * 100) / 100 : 0;
-  const w = h(`<label class="nf${range ? " slider" : ""}" title="${esc(title)}">${range ? '<span class="fill"></span><span class="knob"></span>' : ""}<span class="l" aria-hidden="true">${icon || esc(label)}</span><input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-k="${esc(k)}" aria-label="${esc(title)}"${range ? ` role="slider" aria-valuemin="${range[0]}" aria-valuemax="${range[1]}"` : ""}><span class="u">${esc(suffix)}</span></label>`);
+  const w = h(`<label class="nf${range ? " slider" : ""}" title="${esc(title)}">${range ? '<span class="fill"></span><span class="knob"></span>' : ""}<span class="l" aria-hidden="true">${esc(label)}</span><input type="text" inputmode="decimal" spellcheck="false" autocomplete="off" data-k="${esc(k)}" aria-label="${esc(title)}"${range ? ` role="slider" aria-valuemin="${range[0]}" aria-valuemax="${range[1]}"` : ""}><span class="u">${esc(suffix)}</span></label>`);
   const inp = w.querySelector("input");
   const fill = w.querySelector(".fill"),
     knob = w.querySelector(".knob");
@@ -1172,7 +1195,7 @@ function designEl(body, s) {
     ),
   );
   const rot = parseFloat(st.rotate) || 0;
-  P.append(g2(field("", rot, (n) => ({ rotate: n ? `${n}deg` : null }), "rotation", { exactOnly: true, suffix: "°", range: [-180, 180], title: "Rotation", k: "rotation", icon: '<svg class="ic" viewBox="0 0 16 16"><path d="M3 12.5h10M3 12.5 10 4.5M7.5 12.5a4.5 4.5 0 0 0-1.4-3.3"/></svg>' }), h(`<span></span>`)));
+  P.append(g2(field("Rotate", rot, (n) => ({ rotate: n ? `${n}deg` : null }), "rotation", { exactOnly: true, suffix: "°", range: [-180, 180], title: "Rotation", k: "rotation" }), h(`<span></span>`)));
   if (tr.x || tr.y) {
     const rb = h(`<button type="button" class="ghbtn sm u-start">${IC.restore}Back to its place</button>`);
     rb.onclick = () => set({ translate: null }, "position", true);
@@ -1312,9 +1335,9 @@ function designEl(body, s) {
   const op = Math.round((parseFloat(st.opacity) || 0) * 100);
   const rad = px(st["border-radius"]);
   const radDD = dropdown({ value: RADII.includes(rad) ? rad : "off", options: [...(RADII.includes(rad) ? [] : [{ label: `${rad} · off system`, value: "off" }]), ...RADII.map((n) => ({ label: `${n}`, value: n }))], full: true, label: "Corner radius", onChange: (n) => n !== "off" && set({ "border-radius": `${n}px` }, "radius") });
-  const radWrap = h(`<div class="nfdd" title="Corner radius"><span class="l" aria-hidden="true"><svg class="ic" viewBox="0 0 16 16"><path d="M3.5 12.5V8a4.5 4.5 0 0 1 4.5-4.5h4.5"/></svg></span></div>`);
+  const radWrap = h(`<div class="nfdd" title="Corner radius"><span class="l lw" aria-hidden="true">Radius</span></div>`);
   radWrap.append(radDD);
-  A.append(g2(field("", op, (n) => ({ opacity: n >= 100 ? null : String(n / 100) }), "opacity", { range: [0, 100], title: "Opacity", k: "opacity", suffix: "%", icon: '<svg class="ic" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><path d="M8 3a5 5 0 0 1 0 10Z" fill="currentColor"/></svg>' }), radWrap));
+  A.append(g2(field("Opacity", op, (n) => ({ opacity: n >= 100 ? null : String(n / 100) }), "opacity", { range: [0, 100], title: "Opacity", k: "opacity", suffix: "%" }), radWrap));
   A.append(switchRow("Visible", st.visibility !== "hidden", (v) => set({ visibility: v ? null : "hidden" }, "visibility")));
   body.append(A);
 

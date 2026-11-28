@@ -451,20 +451,24 @@ function markStep(id, { quiet = false } = {}) {
   if (quiet || st.hidden) return;
   toast(r.note.title, r.note.text, r.note.next ? { label: r.note.next.cta, fn: () => runStep(r.note.next.id) } : undefined);
 }
-// In the header, wherever the person is: how far along they are and what's next. A toast is gone in
-// seconds; this stays until the steps are done or hidden. It opens the five steps as a menu.
+// On the canvas, above the tools: what to do next, with the button that does it. A toast is gone in
+// seconds and a header is not where the work is; this stays, where the eye is, until the steps are
+// done or hidden. The dots open all five. Home lays the steps out itself, so it isn't shown there.
 function renderSteps() {
-  const btn = $("stepsBtn");
-  const on = stepsOn() && S.view !== "home"; // Home has the steps laid out; the chip is for everywhere else
-  btn.hidden = !on;
+  const box = $("cprompt");
+  const on = stepsOn() && S.view !== "home";
+  box.hidden = !on;
   if (!on) return;
   const st = firstSteps(stepsState().done);
   const was = $("stepsN").textContent;
   $("stepsN").textContent = `${st.count}/${st.total}`;
   $("stepsTxt").textContent = `Next: ${st.next.title}`;
-  // a step just went by: the chip says so once, where the eye already is after the action's own toast
-  if (was && was !== $("stepsN").textContent && !matchMedia("(prefers-reduced-motion: reduce)").matches) btn.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
-  btn.setAttribute("aria-label", `First steps, ${st.count} of ${st.total} done. Next: ${st.next.title}`);
+  const go = $("stepsGo");
+  go.textContent = st.next.id === "open" && !roots().length ? "Start with the sample" : st.next.cta;
+  go.onclick = () => runStep(st.next.id);
+  // a step just went by: it says so once
+  if (was && was !== $("stepsN").textContent && !matchMedia("(prefers-reduced-motion: reduce)").matches) box.animate([{ transform: "translateX(-50%) scale(1)" }, { transform: "translateX(-50%) scale(1.04)" }, { transform: "translateX(-50%) scale(1)" }], { duration: 320, easing: "ease-out" });
+  const btn = $("stepsBtn");
   btn.onclick = () =>
     menu(
       btn,
@@ -474,7 +478,7 @@ function renderSteps() {
         "-",
         { label: "Hide first steps", onClick: () => (store.set(STEPS_KEY, { done: stepsState().done, hidden: true }), (homeKey = ""), renderSteps(), renderHome()) },
       ],
-      { align: "right", width: 260 }
+      { align: "right", up: true, width: 260 }
     );
 }
 // The sample: something to open when a space has nothing in it (ui/sample.html, original and synthetic)

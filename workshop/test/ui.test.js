@@ -685,8 +685,10 @@ test("ui: first steps take a new person from first open to merged", () => {
   for (const id of ["connect", "open", "branch", "ask", "merge"]) assert.ok(run.includes(`id === "${id}"`), `${id} has an action`);
   assert.match(run, /Nothing to review yet/, "review with nothing ready says why and what to do");
   // the editor: a chip in the header that stays, hidden on Home where the card is
-  assert.match(read("index.html"), /id="stepsBtn" aria-haspopup="menu" hidden>/);
+  assert.match(read("index.html"), /<div class="cprompt" id="cprompt" role="status" hidden>.*id="stepsGo".*id="stepsBtn" aria-haspopup="menu"/, "on the canvas, above the tools, with the next step's own button");
+  assert.ok(!/class="[^"]*fschip/.test(read("index.html")), "not a chip in the header");
   const chip = app.slice(app.indexOf("function renderSteps"), app.indexOf("async function addSample"));
+  assert.match(chip, /go\.onclick = \(\) => runStep\(st\.next\.id\);/);
   assert.match(chip, /const on = stepsOn\(\) && S\.view !== "home";/);
   assert.match(chip, /\$\("stepsTxt"\)\.textContent = `Next: \$\{st\.next\.title\}`;/);
   assert.match(app, /\{ label: "Show first steps",/, "hidden steps can be brought back");
@@ -712,4 +714,32 @@ test("ui: Home's cards don't pick up another thing's class", () => {
     const bare = [...css.matchAll(/(^|[},])\s*\.([\w-]+)(?=[\s{,:])/gm)].some((m) => m[2] === c);
     assert.ok(!bare, `.${c} has a rule of its own, which a Home card would pick up`);
   }
+});
+
+// Ease of use, after a reference the owner pointed to (its structure, not its look): every button
+// has a shape, each region has one main action, the side panel is a stack of titled sections that
+// fold, every control is named in a word, and what to do next sits on the canvas with its button.
+test("ui: every button has a shape, every control a name, every section a card", () => {
+  const css = read("app.css");
+  const html = read("index.html");
+  const panels = read("panels.js");
+  // buttons: the quiet one is outlined (bare words are for links); the other two are filled
+  assert.match(css, /\.ghbtn\{box-shadow:inset 0 0 0 1px var\(--border-default\)\}/);
+  // one main action per region: the header's, the banner's, the canvas bar's. Share is secondary.
+  assert.match(html, /<button type="button" class="dbtn sm" id="shareBtn">Share<\/button>/);
+  assert.equal((html.match(/class="createbtn[^"]*"/g) || []).length, 1, "the page ships one filled button: the header's Connect");
+  // the right panel: a top card and one card per section, on the canvas
+  assert.match(html, /<div class="rtop"><div class="rhd">/);
+  assert.match(css, /\.rp\{background:none;[^}]*box-shadow:none;/);
+  assert.match(css, /\.rp \.rtop,\.rp \.isec\{background:var\(--glass-bg\);/);
+  // a section's title folds it, and what's folded is remembered
+  const sec = panels.slice(panels.indexOf("const FOLD_KEY"), panels.indexOf("const row = "));
+  assert.match(sec, /<button type="button" class="fold" aria-expanded="\$\{!shut\}">/);
+  assert.match(sec, /localStorage\.setItem\(FOLD_KEY,/);
+  assert.match(css, /\.isec\.shut>:not\(\.ih\)\{display:none\}/);
+  // controls are named in words: no field is labelled by a pictogram alone
+  assert.match(panels, /field\("Rotate", rot,/);
+  assert.match(panels, /field\("Opacity", op,/);
+  assert.match(panels, /<span class="l lw" aria-hidden="true">Radius<\/span>/);
+  assert.ok(!/numField\([^)]*icon/.test(panels) && !/icon = ""/.test(panels), "a field has no icon in place of its name");
 });
