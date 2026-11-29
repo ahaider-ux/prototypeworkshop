@@ -1334,17 +1334,6 @@ function toggleUi() {
   $("frame").classList.toggle("ui-off");
   markDirty();
 }
-// Light unless this browser picks otherwise in the menu. The key changed with the studio-white look so
-// a dark or "system" choice saved under the old look starts over on light (index.html reads it too).
-const THEME_KEY = "atelier-theme";
-function setTheme(t) {
-  try {
-    localStorage.setItem(THEME_KEY, t);
-  } catch {}
-  const d = t === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t;
-  document.documentElement.setAttribute("data-ltheme", d);
-  document.documentElement.setAttribute("data-ltheme-pref", t);
-}
 // how see-through the floating panels and bars are, like iOS 27's Liquid Glass setting
 const glassPref = () => store.get("ws-glass", "balanced");
 function setGlass(v) {
@@ -1352,10 +1341,6 @@ function setGlass(v) {
   document.documentElement.setAttribute("data-glass", v);
 }
 function wsMenu() {
-  let pref = "light";
-  try {
-    pref = localStorage.getItem(THEME_KEY) || "light";
-  } catch {}
   const others = (spaceList || []).filter((x) => !x.current && !x.missing).slice(0, 6);
   menu($("wsBtn"), [
     { head: "Spaces" },
@@ -1371,9 +1356,6 @@ function wsMenu() {
     { label: "Play the intro", onClick: () => playIntro({ force: true }) },
     { label: "Show first steps", onClick: () => (store.set(STEPS_KEY, { done: firstSteps(stepsState().done).finished ? [] : stepsState().done, hidden: false }), (homeKey = ""), renderSteps(), S.view === "home" ? renderHome() : (location.hash = "#/")) },
     { label: "Keyboard shortcuts", kbd: "?", onClick: openShortcuts },
-    "-",
-    { head: "Appearance" },
-    ...["light", "dark", "system"].map((t) => ({ label: t[0].toUpperCase() + t.slice(1), checked: pref === t, onClick: () => setTheme(t) })),
     "-",
     { head: "Glass" },
     ...[["clear", "Clear"], ["balanced", "Balanced"], ["frosted", "Frosted"]].map(([v, l]) => ({ label: l, checked: glassPref() === v, onClick: () => setGlass(v) })),

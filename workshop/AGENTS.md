@@ -55,8 +55,9 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   and in the inspector's swatches. Compose new surfaces from the existing classes (`.dbtn`,
   `.createbtn`, `.ghbtn`, `.segds`, `.cnmenu`, `.ddtrig`, `.afld-in`, `.tagro`, `.tct`, `.md`,
   `.toast`, `.isec`/`.irow`). No new hex values outside the token block, spacing 2/4/6/8/12/16/24/32,
-  12px text and 28px rows in panels and menus, sentence case, verb-first buttons, and a dark-mode
-  pair for every token. Motion uses four curves and nothing else (`--ease-out`, `--ease-smooth`, `--ease-io`,
+  12px text and 28px rows in panels and menus, sentence case, and verb-first buttons. Atelier is
+  light only: there is no dark theme, no theme switch, and tokens are defined once (the owner
+  asked for dark mode to go; do not add it back without being asked). Motion uses four curves and nothing else (`--ease-out`, `--ease-smooth`, `--ease-io`,
   `--ease-spring`), and follows the animations.dev bar: nothing animates on keyboard or
   high-frequency actions, menus 180ms in and 120ms out from their trigger, press `scale(.97)`, no
   hover scaling (one exception: a home-canvas card swells a little under the pointer, after

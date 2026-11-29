@@ -51,9 +51,9 @@ clears the canvas around it and glides it to the middle; when you come back, it'
 **Activity** is what people and agents did across the space. Pictures are saved drawings, not live
 pages, so it stays smooth however many there are.
 
-**Look.** "Studio white": neutral greys, white surfaces lifted off a soft studio light, flat white
-pills with a hairline and a flat ink pill for the main action, hairlines and soft shadows, status lights that glow, and
-one blue for selection. Dark mode is the same in graphite.
+**Look.** Airy and light: white surfaces lifted off one flat, cool canvas, an ink with a little blue
+in it, hairlines and soft shadows, squared corners, and one blue for selection, focus and sending a
+request. A status is a word in ink with a small coloured dot. Atelier is light only.
 
 **Type.** Inter throughout: Bold for the wordmark (the logo and the intro), SemiBold for headings,
 Regular for everything you read and press; sticky notes are in Shantell Sans, a marker
@@ -429,7 +429,7 @@ npm test
 
 ## Look and Libra assets
 
-Atelier has its own quiet, neutral look (light and dark), so the prototype on the canvas is the
+Atelier has its own quiet, airy look (light only), so the prototype on the canvas is the
 only thing that looks like a product. The inspector's swatches show the prototype's own tokens.
 
 Its chrome follows iOS 27's Liquid Glass: the canvas runs underneath, and the panels, toolbar, page

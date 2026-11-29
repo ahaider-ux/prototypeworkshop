@@ -515,13 +515,12 @@ function planSnapshots() {
   G.want(jobs.filter((j) => !(B.get(j.it.id)?.ready && !isGhost(j.it.id))));
 }
 let gfxCol = null;
-// an empty or loading frame is a blank page: white, like a browser tab, in either theme
+// an empty or loading frame is a blank page: white, like a browser tab
 function gfxColors() {
-  const theme = document.documentElement.getAttribute("data-ltheme");
-  if (gfxCol?.theme === theme) return gfxCol;
+  if (gfxCol) return gfxCol;
   const cs = getComputedStyle(document.documentElement);
   const v = (n) => cs.getPropertyValue(n).trim();
-  return (gfxCol = { theme, edge: v("--border-subtle"), page: "#fff", shine: v("--skel-hi"), text: v("--text-placeholder"), font: v("--fakt") || "sans-serif", label: (it) => screenName(it) });
+  return (gfxCol = { edge: v("--border-subtle"), page: "#fff", shine: v("--skel-hi"), text: v("--text-placeholder"), font: v("--fakt") || "sans-serif", label: (it) => screenName(it) });
 }
 function drawGfx() {
   // while a board waits for its picture, its shimmer keeps the canvas drawing
@@ -1234,11 +1233,10 @@ function drawWires() {
 let rKey = "";
 let rCol = null;
 function rulerColors() {
-  const theme = document.documentElement.getAttribute("data-ltheme");
-  if (rCol?.theme === theme) return rCol;
+  if (rCol) return rCol;
   const cs = getComputedStyle(document.documentElement);
   const v = (n) => cs.getPropertyValue(n).trim();
-  return (rCol = { theme, tick: v("--border-default"), text: v("--text-secondary"), band: v("--accent-subtle"), edge: v("--text-accent") });
+  return (rCol = { tick: v("--border-default"), text: v("--text-secondary"), band: v("--accent-subtle"), edge: v("--text-accent") });
 }
 function selWorldRect() {
   const s = S.sel;
@@ -1258,7 +1256,7 @@ function drawRulers() {
   if (S.rulers === false) return; // hidden: nothing to draw
   const sr = selWorldRect();
   const col = rulerColors();
-  const key = [S.cam.x.toFixed(1), S.cam.y.toFixed(1), S.cam.z.toFixed(5), cv.clientWidth, cv.clientHeight, rulerH.offsetLeft, col.theme, sr ? [sr.x0, sr.y0, sr.x1, sr.y1].map(Math.round).join(",") : ""].join("|");
+  const key = [S.cam.x.toFixed(1), S.cam.y.toFixed(1), S.cam.z.toFixed(5), cv.clientWidth, cv.clientHeight, rulerH.offsetLeft, sr ? [sr.x0, sr.y0, sr.x1, sr.y1].map(Math.round).join(",") : ""].join("|");
   if (key === rKey) return;
   rKey = key;
   const z = S.cam.z;
@@ -3332,8 +3330,6 @@ export function initCanvas() {
     ], { align: "right", width: 220 });
   new ResizeObserver(() => ((dirty = true), (gfxDirty = true))).observe(cv);
   window.addEventListener("resize", () => ((dirty = true), (gfxDirty = true)));
-  // a theme change redraws the canvas in the new colours
-  new MutationObserver(() => (gfxDirty = true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-ltheme"] });
   initDrop();
   requestAnimationFrame(loop);
 }

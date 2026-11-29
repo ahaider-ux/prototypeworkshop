@@ -189,15 +189,18 @@ test("ui: nothing made up stands in for a prototype", () => {
   assert.ok(!/class="ipg|class="pc"/.test(page), "no made-up page or project cards");
 });
 
-// The app opens in light. A browser that had saved Dark or System under the old look kept opening
-// dark; the studio-white look starts everyone on light again under a new key, read the same way
-// before first paint and by the menu.
-test("ui: the app opens in light unless this browser picks otherwise", () => {
+// Atelier is light only. There was a dark theme with a switch in the menu; the owner asked for it
+// to go. Nothing reads a saved theme, nothing offers one, and the stylesheet has no dark rules.
+// (A prototype's own light or dark theme, in its Settings, is the prototype's and is untouched.)
+test("ui: the app is light only", () => {
   const html = read("index.html");
-  assert.match(html, /localStorage\.getItem\("atelier-theme"\)\|\|"light"/);
   const app = read("app.js");
-  assert.match(app, /const THEME_KEY = "atelier-theme"/);
-  assert.ok(!/"ws-theme"/.test(html + app), "nothing reads the old key");
+  const css = read("app.css");
+  assert.match(html, /<html lang="en" data-ltheme="light">/);
+  assert.ok(!/atelier-theme|ws-theme|prefers-color-scheme/.test(html + app), "nothing reads or follows a theme");
+  assert.ok(!/setTheme|THEME_KEY/.test(app) && !/head: "Appearance"/.test(app), "and nothing offers one");
+  assert.ok(!/data-ltheme="dark"/.test(css), "no dark rules");
+  assert.match(css, /color-scheme:light;/);
 });
 
 // The pin lands on the ı's stem in whatever font is showing: it's placed from layout (a 1ex
@@ -456,7 +459,7 @@ test("ui: the home canvas goes deeper, level by level", () => {
   assert.match(css, /\.htile\.hdeep\{box-shadow:var\(--sh-card\),0 9px 0 -5px/, "a block with a level inside is a stack");
   assert.match(css, /\.htile\.hdeep\.chosen\{scale:1\.3;opacity:0;/, "entering it, the block grows and dissolves");
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\.htile\.hdeep\.chosen\{scale:none;opacity:1\}\}/);
-  for (const t of ["--sh-card-inv:", "--sh-card-inv-hi:"]) assert.equal(css.split(t).length - 1, 2, `${t} has a dark-mode pair`);
+  for (const t of ["--sh-card-inv:", "--sh-card-inv-hi:"]) assert.equal(css.split(t).length - 1, 1, `${t} is defined once`);
 });
 
 // A frame is editable as it stands, as in Figma: the frame under the pointer and the selected one are
