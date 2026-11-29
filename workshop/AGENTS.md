@@ -33,11 +33,14 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
 - **No runtime dependencies.** Node 20+ built-ins only, ES modules, no build step. Playwright is
   optional and only used for screenshots when it is already installed.
 - **Atelier has its own look, not Libra's.** The editor's colours, shadows, type and motion come
-  from the Atelier tokens at the top of `ui/app.css` ("warm paper": off-white paper tones and a warm ink, never cold neutral grey,
-  white sheets lifted off the paper (`--bg-canvas`),
+  from the Atelier tokens at the top of `ui/app.css` ("airy": a pale sky at the top of the app (`--bg-sky`) fading into a cool, light canvas
+  (`--bg-canvas`), an ink with a little blue in it, never a neutral grey; one blue, for selection,
+  focus, the tint behind what's selected in a list, and the one coloured action, sending a request;
+  white sheets lifted off the canvas,
   hairlines and soft layered shadows; fills, hovers and hairlines are translucent neutral tints;
-  controls are flat: white pills with a hairline (`--raise`, `--sh-btn`) and the flat ink pill for
-  the one main action (`--raise-ink`, `--sh-ink`); no gloss, no gradients, no glow: the mark is one flat colour, status lights are plain dots, and nothing blinks or pulses on its own; every control's surface, edge and shadow is set once,
+  controls are flat: white with a hairline (`--raise`, `--sh-btn`) and flat ink for a region's
+  main action (`--raise-ink`, `--sh-ink`); no gloss, no glow, and one gradient only, the sky behind
+  the app: the mark is one flat colour, status lights are plain dots, and nothing blinks or pulses on its own; every control's surface, edge and shadow is set once,
   in the Skins block at the end of `ui/app.css`; no texture or grain; fields are white with a hairline; meta tags are outlined; a tool-blue accent for the mark, selection on the canvas and links only (switches and badges are ink); empty states carry a
   hand-drawn mark; shapes: what you press is a pill and icon buttons are circles, list rows are
   rounded 8, fields 10, sheets 16 and panels 20; padding follows the control scale at the end

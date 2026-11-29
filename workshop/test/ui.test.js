@@ -311,7 +311,7 @@ test("ui: the home is an app shell: a sidebar that stays, files as tabs", () => 
   const css = read("app.css");
   assert.match(css, /\.hside\{[^}]*border-radius:var\(--r-panel\);background:var\(--glass-bg\)/, "the editor's panel");
   assert.ok(!/\.hdock|\.hdpill|\.hpathbar/.test(css), "no floating bars left over");
-  assert.match(css, /\.home\{[^}]*background:var\(--bg-canvas\)/);
+  assert.match(css, /\.home\{[^}]*background:none\}/, "Home sits on the app's one surface");
   assert.ok(!/\.pv-tag\.agent\{[^}]*--i-orange/.test(css), "agents are ink, as in the app");
 });
 
@@ -412,7 +412,8 @@ test("ui: the header has no solid background or bottom border", () => {
     assert.doesNotMatch(m[2], /background:(?!none)/, ".top paints no background");
     assert.doesNotMatch(m[2], /border-bottom/, ".top draws no rule");
   }
-  assert.match(css, /\.app\{[^}]*background:var\(--bg-canvas\)/, "the canvas surface runs up behind the header");
+  assert.match(css, /\.app\{[^}]*background:linear-gradient\(180deg,var\(--bg-sky\)[^}]*var\(--bg-canvas\)\}/, "the app's one surface runs up behind the header");
+  assert.match(css, /\.cv\{[^}]*background:none;/, "and the canvas is that surface, not a second one over it");
 });
 
 // No handwriting in the app: notes and hints are set in the interface face like everything else.
@@ -510,7 +511,7 @@ test("ui: the brand and chrome are flat and still", () => {
   assert.match(css, /\.hdot\.on\{box-shadow:none\}/, "status lights don't glow");
   assert.match(css, /--glass-a:\.94;--glass-blur:blur\(20px\);/);
   assert.ok(!/--glass-spec:inset 0 1px 0 rgba\(255,255,255,\.85\)/.test(css), "no specular top edge");
-  assert.match(css, /--switch-on:#1c1a17;/, "switches are ink, not blue");
+  assert.match(css, /--switch-on:#12161c;/, "switches are ink, not blue");
   assert.ok(!/hpulse/.test(css), "thumbnails don't pulse while they load");
   assert.ok(!/harrive [0-9]+ms [^;]*var\(--d/.test(css), "home cards don't cascade in");
 });
@@ -568,14 +569,20 @@ test("ui: Prototype shows the screen's picture while its page loads", () => {
   assert.match(read("canvas.js"), /const list = S\.presenting \? pageBoards\(\)\.filter\(\(it\) => it\.id === S\.presenting\) : pageBoards\(\);/);
 });
 
-// The app read cold: neutral greys and one sans everywhere. It's warm paper and a warm ink now, a
-// serif for the few big moments, cards that sit a little off square like papers on a desk, and a
+// The app once read cold: neutral greys and one sans everywhere. Its colours are tinted now, a
+// serif is kept for the few big moments, cards that sit a little off square like papers on a desk, and a
 // greeting on the home with the mark as a small character whose eye follows the pointer.
-test("ui: the app is warm, light and a little analogue", () => {
+test("ui: the app is airy, light and a little analogue", () => {
   const css = read("app.css");
-  assert.match(css, /--bg-canvas:#f3f0e9;/, "warm paper, not neutral grey");
-  assert.match(css, /--text-primary:#1c1a17;/, "a warm ink");
-  assert.ok(!/#121212|#f1f1f0|#fafafa\b/i.test(css), "no cold greys left behind");
+  // a pale sky fading into a cool, light canvas, and an ink with a little blue in it: tinted, never
+  // a neutral grey (the first palette read cold for being grey; a later one was warm paper)
+  assert.match(css, /--bg-canvas:#eef3f9;/);
+  assert.match(css, /--bg-sky:#dce9f8;/);
+  assert.match(css, /--text-primary:#12161c;/);
+  assert.match(css, /\.app\{[^}]*background:linear-gradient\(180deg,var\(--bg-sky\) 0,var\(--bg-canvas\) 360px\) var\(--bg-canvas\)\}/);
+  assert.ok(!/#121212|#f1f1f0|#fafafa\b/i.test(css), "no neutral greys");
+  assert.ok(!/#f3f0e9|#1c1a17|#faf8f4/i.test(css), "none of the warm paper left behind");
+  assert.match(css, /\.tbask \.sendb\{background:var\(--text-accent\);color:var\(--on-accent\)\}/, "the one coloured action is sending a request");
   assert.match(css, /--serif:ui-serif,/);
   assert.match(css, /\.md-h h2,\.lrn-t h2,\.hl-h h1,\.pempty b\{font-family:var\(--serif\)/, "the serif is for the big moments");
   assert.ok(!/\.(dbtn|createbtn|ghbtn|tab|pg|irow)[^{]*\{[^}]*var\(--serif\)/.test(css), "never on what you operate");

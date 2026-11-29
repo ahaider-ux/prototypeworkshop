@@ -1,4 +1,4 @@
-/* Atelier — a canvas for HTML prototypes. The editor has its own quiet, warm paper look so the
+/* Atelier — a canvas for HTML prototypes. The editor has its own quiet, airy look so the
    prototype on the canvas is the only thing that looks like a product. Every colour, shadow and
    radius below is an Atelier token; the prototype's own design system (Libra's, for Fourth Age)
    lives in the prototype and in the inspector's swatches, never in the editor's chrome.
@@ -18,37 +18,36 @@
 /* Shapes: what you press is a pill (icon buttons are circles), what you list is a rounded row (8),
    what you type in is a soft field (10), what holds things is a sheet (16; panels 20). */
 /* ═══ Tokens ═══ */
-/* Warm paper: off-white paper tones and a warm ink (not neutral grey), white sheets lifted off the
-   paper, hairlines
-   and soft layered shadows rather than tone; one blue for selection and links; colour otherwise only
-   where it means something (status lights, errors, the pens' ink). After the clean product films
-   and storefronts the owner pointed to; nothing copied. */
+/* Airy: a pale sky at the top of the app fading into a cool, light canvas; white sheets lifted off
+   it with hairlines and soft shadows; a near-black ink with a little blue in it; one blue, for
+   selection, focus and the one coloured action (sending a request). Colour otherwise only where
+   it means something (a status's light, errors, the pens' ink). After an inspiration the owner
+   pointed to, for its feel; the values are Atelier's own. */
 :root{
   color-scheme:light;
-  --text-primary:#1c1a17;--text-primary-warm:#1c1a17;--text-secondary:#6b665e;--text-placeholder:#948e84;--text-muted:#948e84;
-  --text-disabled:#c9c4ba;--text-accent:#2f6df6;--text-error:#d92d20;--text-success:#12805c;
-  --bg-shell:#faf8f4;--bg-base:#faf8f4;--bg-layer:#ffffff;--bg-input:#ffffff;--bg-hover:rgba(0,0,0,.05);--bg-warm:rgba(0,0,0,.03);--bg-canvas:#f3f0e9;
-  --bg-secondary:rgba(0,0,0,.045);--bg-secondary-hover:rgba(0,0,0,.08);--bg-primary:#1c1a17;--bg-primary-hover:#33302b;
-  --bg-error:#d92d20;--bg-error-hover:#b42318;--bg-overlay:rgba(28,26,23,.24);--accent-subtle:#eef3fe;
-  --tag-grey:rgba(0,0,0,.05);--tag-info-bg:#e8effe;--tag-success-bg:#e2f4ec;
+  --text-primary:#12161c;--text-primary-warm:#12161c;--text-secondary:#5a6472;--text-placeholder:#8b95a3;--text-muted:#8b95a3;
+  --text-disabled:#c3cad3;--text-accent:#2f7de1;--text-error:#d92d20;--text-success:#12805c;
+  --bg-shell:#f6f9fc;--bg-base:#f6f9fc;--bg-layer:#ffffff;--bg-input:#ffffff;--bg-hover:rgba(0,0,0,.05);--bg-warm:rgba(0,0,0,.03);--bg-canvas:#eef3f9;
+  --bg-secondary:rgba(0,0,0,.045);--bg-secondary-hover:rgba(0,0,0,.08);--bg-primary:#12161c;--bg-primary-hover:#2a303a;
+  --bg-error:#d92d20;--bg-error-hover:#b42318;--bg-overlay:rgba(18,22,28,.24);--accent-subtle:#e8f1fd;
+  --tag-grey:rgba(0,0,0,.05);--tag-info-bg:#e1edfc;--tag-success-bg:#e2f4ec;
   --border-subtle:rgba(0,0,0,.08);--border-default:rgba(0,0,0,.14);--border-white:rgba(255,255,255,.9);
-  --switch-off:#ddd8cd;--switch-on:#1c1a17;--ring-default:rgba(47,109,246,.5);--menu-hover:rgba(0,0,0,.045);
-  --on-primary:#ffffff;--on-accent:#fff;--tip-bg:#1c1a17;--tip-ink:#ffffff;--knob:#fff;--page:#fff;
-  --note-bg:#fff6d6;--note-edge:#f1e2a6;
-  --i-paper:#faf8f4;--i-ink:#1c1a17;--i-red:#e03131;--i-orange:#f76707;--i-yellow:#ffd43b;--i-white:#fff;--skel:#efefef;--skel-hi:#f8f8f8;
+  --switch-off:#d5dce5;--switch-on:#12161c;--ring-default:rgba(47,125,225,.5);--menu-hover:rgba(0,0,0,.045);
+  --on-primary:#ffffff;--on-accent:#fff;--tip-bg:#12161c;--tip-ink:#ffffff;--knob:#fff;--page:#fff;
+  --note-bg:#fff6d6;--note-edge:#f1e2a6;--bg-sky:#dce9f8;
+  --i-paper:#f6f9fc;--i-ink:#12161c;--i-red:#e03131;--i-orange:#f76707;--i-yellow:#ffd43b;--i-white:#fff;--skel:#eef1f5;--skel-hi:#f8fafc;
   --sh-sm:0 1px 2px rgba(0,0,0,.05);--sh-card:0 0 0 .5px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.04),0 4px 8px -2px rgba(0,0,0,.05),0 18px 36px -12px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.9);--sh-card-hi:0 0 0 .5px rgba(0,0,0,.1),0 2px 3px rgba(0,0,0,.05),0 10px 20px -6px rgba(0,0,0,.08),0 32px 64px -16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.9);--sh-md:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07),0 0 0 .5px rgba(0,0,0,.07);--sh-field:0 0 0 1px rgba(0,0,0,.1);
   --sh-btn:0 0 0 1px rgba(0,0,0,.09),0 1px 1px rgba(0,0,0,.03);
   --sh-chat:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07),0 0 0 .5px rgba(0,0,0,.08);--sh-modal:0 2px 6px rgba(0,0,0,.04),0 24px 64px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.08);
   /* controls: flat white with a hairline, and the flat ink pill for the one main action (no gloss) */
   --raise:#ffffff;
-  --raise-ink:#1c1a17;--sh-card-inv:0 1px 2px rgba(0,0,0,.08),0 6px 12px -4px rgba(0,0,0,.12),0 22px 44px -14px rgba(0,0,0,.28);--sh-card-inv-hi:0 2px 4px rgba(0,0,0,.1),0 12px 24px -8px rgba(0,0,0,.16),0 36px 72px -18px rgba(0,0,0,.36);
+  --raise-ink:#12161c;--sh-card-inv:0 1px 2px rgba(0,0,0,.08),0 6px 12px -4px rgba(0,0,0,.12),0 22px 44px -14px rgba(0,0,0,.28);--sh-card-inv-hi:0 2px 4px rgba(0,0,0,.1),0 12px 24px -8px rgba(0,0,0,.16),0 36px 72px -18px rgba(0,0,0,.36);
   --sh-ink:0 1px 2px rgba(0,0,0,.12);--sh-ink-hover:0 1px 2px rgba(0,0,0,.16);
   --sh-btn-hover:0 0 0 1px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.05);
   /* the studio light behind the home: white from above, falling to a soft grey (light, not decoration) */
-  --studio:radial-gradient(140% 90% at 50% -12%,#ffffff 0%,#f8f6f1 42%,#ece8df 100%);--i-studio:var(--studio);
+  --studio:radial-gradient(140% 90% at 50% -12%,#ffffff 0%,#f3f7fb 42%,#e3ebf4 100%);--i-studio:var(--studio);
   /* product pictures: a flat canvas with a faint dot grid */
   --pv-base:#f4f4f3;--pv-dot:rgba(0,0,0,.09);--i-page-fill:rgba(0,0,0,.05);--i-page-line:rgba(0,0,0,.12);--i-lit:linear-gradient(180deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,0) 46%,rgba(0,0,0,.07) 100%);--i-lit-rim:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.14);
-  --grain:none;
   --display:'Atelier Display','Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   --fakt:'Atelier Sans','Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;--serif:ui-serif,'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif;
   --mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
@@ -58,25 +57,25 @@
 @supports (transition-timing-function:linear(0,1)){:root{--ease-out:linear(0,0.0217,0.0766,0.1517,0.2376,0.3275,0.4162,0.5007,0.5787,0.6491,0.7115,0.7659,0.8126,0.8521,0.8851,0.9123,0.9345,0.9523,0.9664,0.9774,0.9858,0.9921,0.9968,1.0001,1.0023,1.0037,1.0046,1.005,1.005,1.0048,1.0045,1.0041,1.0037,1.0032,1.0028,1.0024,1)}}
 /* Dark — graphite: neutral greys, one step of lift per layer */
 :root[data-ltheme="dark"]{color-scheme:dark;
-  --text-primary:#f3f0e9;--text-primary-warm:#f3f0e9;--text-secondary:#a3a3a3;--text-placeholder:#808080;--text-muted:#808080;--text-disabled:#4d4d4d;
-  --text-accent:#6b9bff;--text-error:#ff6b5e;--text-success:#4fcf98;
-  --bg-shell:#151412;--bg-base:#191816;--bg-layer:#201f1c;--bg-input:#1c1b18;--menu-hover:rgba(255,255,255,.06);--bg-hover:rgba(255,255,255,.07);--bg-warm:rgba(255,255,255,.04);--bg-canvas:#11100e;
-  --bg-secondary:rgba(255,255,255,.07);--bg-secondary-hover:rgba(255,255,255,.11);--bg-primary:#f3f0e9;--bg-primary-hover:#ddd8cd;--bg-overlay:rgba(0,0,0,.6);
-  --accent-subtle:rgba(107,155,255,.14);--tag-grey:rgba(255,255,255,.08);--tag-info-bg:rgba(107,155,255,.18);--tag-success-bg:rgba(79,207,152,.16);
+  --text-primary:#eef3f9;--text-primary-warm:#eef3f9;--text-secondary:#9aa4b2;--text-placeholder:#6f7a88;--text-muted:#6f7a88;--text-disabled:#454d58;
+  --text-accent:#6ea8ff;--text-error:#ff6b5e;--text-success:#4fcf98;
+  --bg-shell:#0e1116;--bg-base:#13171d;--bg-layer:#181d24;--bg-input:#151a20;--menu-hover:rgba(255,255,255,.06);--bg-hover:rgba(255,255,255,.07);--bg-warm:rgba(255,255,255,.04);--bg-canvas:#0b0e12;
+  --bg-secondary:rgba(255,255,255,.07);--bg-secondary-hover:rgba(255,255,255,.11);--bg-primary:#eef3f9;--bg-primary-hover:#d5dce5;--bg-overlay:rgba(0,0,0,.6);
+  --accent-subtle:rgba(110,168,255,.14);--tag-grey:rgba(255,255,255,.08);--tag-info-bg:rgba(110,168,255,.18);--tag-success-bg:rgba(79,207,152,.16);
   --border-subtle:rgba(255,255,255,.08);--border-default:rgba(255,255,255,.15);--border-white:rgba(255,255,255,.06);
-  --switch-off:#3b3832;--switch-on:#f3f0e9;--ring-default:rgba(107,155,255,.6);
-  --on-primary:#1c1a17;--on-accent:#fff;--tip-bg:#f3f0e9;--tip-ink:#1c1a17;--knob:#fff;
-  --note-bg:#3a3420;--note-edge:#4d4428;
-  --i-paper:#faf8f4;--i-ink:#1c1a17;--i-red:#e03131;--i-orange:#f76707;--i-yellow:#ffd43b;--i-white:#fff;--skel:#262420;--skel-hi:#302d28;
+  --switch-off:#323a45;--switch-on:#eef3f9;--ring-default:rgba(110,168,255,.6);
+  --on-primary:#12161c;--on-accent:#fff;--tip-bg:#eef3f9;--tip-ink:#12161c;--knob:#fff;
+  --note-bg:#3a3420;--note-edge:#4d4428;--bg-sky:#121a26;
+  --i-paper:#f6f9fc;--i-ink:#12161c;--i-red:#e03131;--i-orange:#f76707;--i-yellow:#ffd43b;--i-white:#fff;--skel:#1d232b;--skel-hi:#262d37;
   --sh-sm:0 1px 2px rgba(0,0,0,.5);--sh-card:0 0 0 .5px rgba(255,255,255,.09),0 1px 2px rgba(0,0,0,.4),0 18px 36px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);--sh-card-hi:0 0 0 .5px rgba(255,255,255,.14),0 2px 4px rgba(0,0,0,.4),0 32px 64px -16px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08);--sh-md:0 12px 32px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.08);
   --sh-field:0 0 0 1px rgba(255,255,255,.1);--sh-btn:0 0 0 1px rgba(255,255,255,.09);
   --sh-chat:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.07);--sh-modal:0 16px 48px rgba(0,0,0,.55),0 0 0 .5px rgba(255,255,255,.08);
   --raise:#222222;
-  --raise-ink:#f3f0e9;--sh-card-inv:0 0 0 .5px rgba(255,255,255,.2),0 18px 40px -12px rgba(0,0,0,.7);--sh-card-inv-hi:0 0 0 .5px rgba(255,255,255,.3),0 32px 64px -16px rgba(0,0,0,.8);
+  --raise-ink:#eef3f9;--sh-card-inv:0 0 0 .5px rgba(255,255,255,.2),0 18px 40px -12px rgba(0,0,0,.7);--sh-card-inv-hi:0 0 0 .5px rgba(255,255,255,.3),0 32px 64px -16px rgba(0,0,0,.8);
   --sh-ink:0 1px 2px rgba(0,0,0,.4);--sh-ink-hover:0 1px 2px rgba(0,0,0,.45);
   --sh-btn-hover:0 0 0 1px rgba(255,255,255,.16);
-  --studio:radial-gradient(140% 90% at 50% -12%,#24221e 0%,#191816 45%,#100f0d 100%);
-  --i-studio:radial-gradient(140% 90% at 50% -12%,#ffffff 0%,#f8f6f1 42%,#ece8df 100%); /* the intro is always on paper */
+  --studio:radial-gradient(140% 90% at 50% -12%,#1b2028 0%,#13171d 45%,#0a0d11 100%);
+  --i-studio:radial-gradient(140% 90% at 50% -12%,#ffffff 0%,#f3f7fb 42%,#e3ebf4 100%); /* the intro is always on paper */
   --pv-base:#161616;--pv-dot:rgba(255,255,255,.08);--i-page-fill:rgba(0,0,0,.05);--i-page-line:rgba(0,0,0,.12);--i-lit:linear-gradient(180deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,0) 46%,rgba(0,0,0,.07) 100%);--i-lit-rim:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.14);
 }
 
@@ -311,7 +310,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .pal .none{padding:12px;color:var(--text-secondary)}
 
 /* ═══ App — Figma-style: file tabs, a rail, docked panels, one page of canvas at a time ═══ */
-.app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg-canvas)} /* the canvas surface runs up behind the header */
+.app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,var(--bg-sky) 0,var(--bg-canvas) 360px) var(--bg-canvas)} /* the canvas surface runs up behind the header */
 .sp{flex:1}
 
 /* top bar: the workspace menu, Home, and a tab per open prototype */
@@ -379,7 +378,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .pgs{display:flex;flex-direction:column;padding:0 0 4px}
 .pg{position:relative;height:32px;display:flex;align-items:center;gap:8px;margin:0 8px;padding:0 4px 0 8px;border-radius:8px;font-size:12px;cursor:pointer;transition:background-color 120ms ease}
 .pg:hover{background:var(--menu-hover)}
-.pg.on{background:var(--bg-hover);font-weight:500}
+.pg.on{background:var(--accent-subtle);font-weight:500}
 .pg>.ic{color:var(--text-secondary)}
 .pg.on>.ic{color:var(--text-primary)}
 .pg .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -491,7 +490,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 
 /* ═══ Canvas: one page — main or a branch — with rulers, frame titles and a page banner ═══ */
 .stage{flex:1;min-width:0;overflow:hidden}
-.cv{position:absolute;inset:0;overflow:hidden;background:var(--grain) var(--bg-canvas);cursor:default;touch-action:none;user-select:none;outline:none}
+.cv{position:absolute;inset:0;overflow:hidden;background:none;cursor:default;touch-action:none;user-select:none;outline:none}
 .cv.tool-hand,.cv.panning{cursor:grab}
 .cv.grabbing{cursor:grabbing}
 .cv.tool-comment,.cv.tool-note,.cv.tool-box,.cv.tool-arrow{cursor:crosshair}
@@ -632,7 +631,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .app.present .cv{background:var(--bg-shell)}
 
 /* ═══ Home: your prototypes ═══ */
-.home{flex:1;min-height:0;overflow:hidden;background:var(--bg-canvas)} /* the editor's canvas: one surface for the whole app */
+.home{flex:1;min-height:0;overflow:hidden;background:none} /* the editor's canvas: one surface for the whole app */
 .home .in{max-width:1120px;margin:0 auto;padding:40px 32px 64px;display:flex;flex-direction:column;gap:32px}
 .home .hh{display:flex;align-items:flex-end;gap:16px}
 .home .hh .tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -746,7 +745,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
   --glass:var(--glass-rim),var(--glass-spec),var(--glass-shadow);
   --r-panel:12px;--gutter:8px}
 :root[data-ltheme="dark"]{
-  --glass-a:.92;--glass-bg:rgba(32,31,28,var(--glass-a));
+  --glass-a:.92;--glass-bg:rgba(24,29,36,var(--glass-a));
   --glass-rim:0 0 0 .5px rgba(0,0,0,.6);
   --glass-spec:inset 0 0 0 .5px rgba(255,255,255,.08);
   --glass-shadow:0 10px 32px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3)}
@@ -820,6 +819,9 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .tbask:focus-within{box-shadow:inset 0 0 0 1.5px var(--text-primary)}
 .tbask textarea{flex:1;min-width:0;height:32px;max-height:120px;padding:6px 0;resize:none;background:none;outline:none;font-size:14px;line-height:20px} /* the box shows the focus, not the field inside it */
 .tbask textarea::placeholder{color:var(--text-placeholder)}
+.tbask textarea:focus,.tbask textarea:focus-visible{outline:none;box-shadow:none}
+.tbask .sendb{background:var(--text-accent);color:var(--on-accent)}
+.tbask .sendb:hover{background:color-mix(in srgb,var(--text-accent) 88%,var(--text-primary))}
 .askchips{display:flex;align-items:center;gap:4px;height:32px;flex-shrink:0;max-width:44%;overflow:hidden}
 .askchips:empty{display:none}
 .askv{display:inline-flex;align-items:center;gap:6px;height:32px;flex-shrink:0;font-size:12px;color:var(--text-secondary);white-space:nowrap}
