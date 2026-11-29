@@ -18,7 +18,7 @@
 /* Shapes: what you press is a pill (icon buttons are circles), what you list is a rounded row (8),
    what you type in is a soft field (10), what holds things is a sheet (16; panels 20). */
 /* ═══ Tokens ═══ */
-/* Airy: a pale sky at the top of the app fading into a cool, light canvas; white sheets lifted off
+/* Airy: one flat, cool, light canvas behind everything (no gradient); white sheets lifted off
    it with hairlines and soft shadows; a near-black ink with a little blue in it; one blue, for
    selection, focus and the one coloured action (sending a request). Colour otherwise only where
    it means something (a status's light, errors, the pens' ink). After an inspiration the owner
@@ -34,7 +34,7 @@
   --border-subtle:rgba(0,0,0,.08);--border-default:rgba(0,0,0,.14);--border-white:rgba(255,255,255,.9);
   --switch-off:#d5dce5;--switch-on:#12161c;--ring-default:rgba(47,125,225,.5);--menu-hover:rgba(0,0,0,.045);
   --on-primary:#ffffff;--on-accent:#fff;--tip-bg:#12161c;--tip-ink:#ffffff;--knob:#fff;--page:#fff;
-  --note-bg:#fff6d6;--note-edge:#f1e2a6;--bg-sky:#dce9f8;
+  --note-bg:#fff6d6;--note-edge:#f1e2a6;
   --i-paper:#f6f9fc;--i-ink:#12161c;--i-red:#e03131;--i-orange:#f76707;--i-yellow:#ffd43b;--i-white:#fff;--skel:#eef1f5;--skel-hi:#f8fafc;
   --sh-sm:0 1px 2px rgba(0,0,0,.05);--sh-card:0 0 0 .5px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.04),0 4px 8px -2px rgba(0,0,0,.05),0 18px 36px -12px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.9);--sh-card-hi:0 0 0 .5px rgba(0,0,0,.1),0 2px 3px rgba(0,0,0,.05),0 10px 20px -6px rgba(0,0,0,.08),0 32px 64px -16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.9);--sh-md:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07),0 0 0 .5px rgba(0,0,0,.07);--sh-field:0 0 0 1px rgba(0,0,0,.1);
   --sh-btn:0 0 0 1px rgba(0,0,0,.09),0 1px 1px rgba(0,0,0,.03);
@@ -65,7 +65,7 @@
   --border-subtle:rgba(255,255,255,.08);--border-default:rgba(255,255,255,.15);--border-white:rgba(255,255,255,.06);
   --switch-off:#323a45;--switch-on:#eef3f9;--ring-default:rgba(110,168,255,.6);
   --on-primary:#12161c;--on-accent:#fff;--tip-bg:#eef3f9;--tip-ink:#12161c;--knob:#fff;
-  --note-bg:#3a3420;--note-edge:#4d4428;--bg-sky:#121a26;
+  --note-bg:#3a3420;--note-edge:#4d4428;
   --i-paper:#f6f9fc;--i-ink:#12161c;--i-red:#e03131;--i-orange:#f76707;--i-yellow:#ffd43b;--i-white:#fff;--skel:#1d232b;--skel-hi:#262d37;
   --sh-sm:0 1px 2px rgba(0,0,0,.5);--sh-card:0 0 0 .5px rgba(255,255,255,.09),0 1px 2px rgba(0,0,0,.4),0 18px 36px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);--sh-card-hi:0 0 0 .5px rgba(255,255,255,.14),0 2px 4px rgba(0,0,0,.4),0 32px 64px -16px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08);--sh-md:0 12px 32px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.08);
   --sh-field:0 0 0 1px rgba(255,255,255,.1);--sh-btn:0 0 0 1px rgba(255,255,255,.09);
@@ -310,7 +310,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .pal .none{padding:12px;color:var(--text-secondary)}
 
 /* ═══ App — Figma-style: file tabs, a rail, docked panels, one page of canvas at a time ═══ */
-.app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,var(--bg-sky) 0,var(--bg-canvas) 360px) var(--bg-canvas)} /* the canvas surface runs up behind the header */
+.app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg-canvas)} /* the canvas surface runs up behind the header */
 .sp{flex:1}
 
 /* top bar: the workspace menu, Home, and a tab per open prototype */

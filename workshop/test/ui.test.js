@@ -412,7 +412,7 @@ test("ui: the header has no solid background or bottom border", () => {
     assert.doesNotMatch(m[2], /background:(?!none)/, ".top paints no background");
     assert.doesNotMatch(m[2], /border-bottom/, ".top draws no rule");
   }
-  assert.match(css, /\.app\{[^}]*background:linear-gradient\(180deg,var\(--bg-sky\)[^}]*var\(--bg-canvas\)\}/, "the app's one surface runs up behind the header");
+  assert.match(css, /\.app\{[^}]*background:var\(--bg-canvas\)\}/, "the app's one surface runs up behind the header");
   assert.match(css, /\.cv\{[^}]*background:none;/, "and the canvas is that surface, not a second one over it");
 });
 
@@ -574,12 +574,13 @@ test("ui: Prototype shows the screen's picture while its page loads", () => {
 // greeting on the home with the mark as a small character whose eye follows the pointer.
 test("ui: the app is airy, light and a little analogue", () => {
   const css = read("app.css");
-  // a pale sky fading into a cool, light canvas, and an ink with a little blue in it: tinted, never
-  // a neutral grey (the first palette read cold for being grey; a later one was warm paper)
+  // a cool, light canvas and an ink with a little blue in it: tinted, never a neutral grey (the
+  // first palette read cold for being grey; a later one was warm paper). One flat surface: a sky
+  // gradient was tried behind the app and taken out.
   assert.match(css, /--bg-canvas:#eef3f9;/);
-  assert.match(css, /--bg-sky:#dce9f8;/);
   assert.match(css, /--text-primary:#12161c;/);
-  assert.match(css, /\.app\{[^}]*background:linear-gradient\(180deg,var\(--bg-sky\) 0,var\(--bg-canvas\) 360px\) var\(--bg-canvas\)\}/);
+  assert.match(css, /\.app\{[^}]*background:var\(--bg-canvas\)\}/);
+  assert.ok(!/--bg-sky/.test(css) && !/\.app\{[^}]*gradient/.test(css), "no gradient behind the app");
   assert.ok(!/#121212|#f1f1f0|#fafafa\b/i.test(css), "no neutral greys");
   assert.ok(!/#f3f0e9|#1c1a17|#faf8f4/i.test(css), "none of the warm paper left behind");
   assert.match(css, /\.tbask \.sendb\{background:var\(--text-accent\);color:var\(--on-accent\)\}/, "the one coloured action is sending a request");
