@@ -175,9 +175,13 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
 - **One place for each thing.** See the real prototype, edit it like a
   design file, and hand changes to an agent that works on a branch you review and merge. The editor
   is laid out around that: a prototype opens on its first screen at a readable size (`fitOpen`; Fit
-  shows them all); the left panel has three tabs that always show their names, each with sections
-  (`GROUPS` in `ui/panels.js`: Layers · Screens; Agent's Requests · Recipes; Activity's Updates ·
-  Notes · Versions); the right panel is Design (the inspector) and Settings (theme, variants, flows, sharing); branches are listed once, in Layers (the bar over the canvas appears on a
+  shows them all); the left panel has three tabs that always show their names, one list each
+  (`GROUPS` in `ui/panels.js`): Layers (the prototype's branches, then this page's layers, as
+  FigCraft's panel is a file's pages then its layers), Agent (the requests) and Activity. A tab's
+  other lists (the screens you can add, recipes, notes, versions) open from a small button on its
+  list and go back with one; there is no second row of switches, no title block and no counts
+  beside section names. The inspector shows what the layer has: Stroke and Effects are a title
+  and a + until there is one, then their controls and a −; the right panel is Design (the inspector) and Settings (theme, variants, flows, sharing); branches are listed once, in Layers (the bar over the canvas appears on a
   branch, with Compare and Review and merge, and on a page with open branches, with Side by side;
   Main with no branches has no bar); Run is in every frame's title, and the tool bar's one
   main action is Ask agent. Don't add a second home for something that already has one.

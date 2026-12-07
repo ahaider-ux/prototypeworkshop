@@ -155,16 +155,18 @@ export async function loadVersions(id) {
 }
 
 // ======================= LEFT PANEL =======================
-// Three tabs, each with its sections: what's in the prototype, the agent, and what happened. S.leftTab
-// is the section showing; a tab remembers the section it was last on.
+// Three tabs, one list each: what's in the prototype (its branches and layers), what's been asked
+// of the agent, and what happened. A tab's other lists (the screens you can add, recipes, notes,
+// versions) open from a small button on the tab's list and go back with one; there is no second
+// row of switches. S.leftTab is the list showing; the first in each group is the tab's own.
 const GROUPS = {
-  layers: [["file", "Layers"], ["screens", "Screens"]],
+  layers: [["file", "Layers"], ["screens", "Add a screen"]],
   agent: [["agents", "Requests"], ["recipes", "Recipes"]],
-  activity: [["activity", "Updates"], ["notes", "Notes"], ["history", "Versions"]],
+  activity: [["activity", "Activity"], ["notes", "Notes"], ["history", "Versions"]],
 };
 const SECTIONS = Object.values(GROUPS).flatMap((g) => g.map(([t]) => t));
 const groupOf = (t) => Object.keys(GROUPS).find((g) => GROUPS[g].some(([x]) => x === t)) || "layers";
-const lastIn = { layers: "file", agent: "agents", activity: "activity" };
+const primaryOf = (g) => GROUPS[g][0][0];
 export function renderLeft() {
   selectTab();
   renderLeftBody();
@@ -189,18 +191,31 @@ function renderLeftBody() {
     foot = $("lFoot");
   if (bodyTab && bodyTab !== S.leftTab) slideIn(bodyTab, S.leftTab); // the new content slides in with itself, not the old
   bodyTab = S.leftTab;
-  lastIn[groupOf(S.leftTab)] = S.leftTab;
-  // the tab's sections, as a switch under the tabs
-  const sub = $("lSub"),
-    secs = GROUPS[groupOf(S.leftTab)];
-  sub.hidden = false;
-  sub.replaceChildren(segmented(secs.map(([value, label]) => ({ value, label })), S.leftTab, (v) => ((S.leftTab = v), renderLeft()), { full: true, label: "Section" }));
   const env = pageEnv();
   const st = body.scrollTop;
   foot.replaceChildren();
   body.replaceChildren();
   head.replaceChildren();
   if (!env) return;
+  // one of a tab's other lists: its name, and the way back
+  const g = groupOf(S.leftTab),
+    secs = GROUPS[g];
+  if (S.leftTab !== primaryOf(g)) {
+    const bar = h(`<div class="lnav"><button type="button" class="ib24" aria-label="Back to ${esc(secs[0][1])}">${IC.chev}</button><b></b></div>`);
+    bar.querySelector("b").textContent = secs.find(([t]) => t === S.leftTab)?.[1] || "";
+    bar.querySelector("button").onclick = () => ((S.leftTab = primaryOf(g)), renderLeft());
+    head.append(bar);
+  } else if (secs.length > 1 && S.leftTab !== "file") {
+    // the tab's own list: its other lists are a press away (Layers has its own + beside the layers)
+    const bar = h(`<div class="lnav more"><span class="sp"></span></div>`);
+    for (const [t, label] of secs.slice(1)) {
+      const b = h(`<button type="button" class="ghbtn sm"></button>`);
+      b.textContent = label;
+      b.onclick = () => ((S.leftTab = t), renderLeft());
+      bar.append(b);
+    }
+    head.append(bar);
+  }
   if (S.leftTab === "file") renderFile(head, body);
   else {
     if (S.leftTab === "screens") renderScreens(body, foot, env);
@@ -322,14 +337,10 @@ function pageMeta(e) {
 function renderFile(head, body) {
   const env = pageEnv();
   const root = rootOf(env.id);
-  const fb = h(`<button type="button" class="file" aria-haspopup="menu" aria-expanded="false"><span class="ttl"><b title="${esc(root.name)}">${esc(root.name)}</b><span>${isBranch(env) ? `Branch · ${esc(env.name)}` : "Main"}</span></span>${IC.chev}</button>`);
-  fb.onclick = () => fire("env-menu", { anchor: fb, env: root.id });
-  head.append(fb);
   // branches, like pages
   const fam = familyOf(root.id);
   const open = fam.filter((x) => S.showArchived || !x.env.archived);
-  const nBr = fam.filter((x) => isBranch(x.env) && !x.env.archived).length;
-  const sh = h(`<div class="shd"><span>Branches</span><span class="n">${nBr || ""}</span><span class="sp"></span><button type="button" class="ib24" aria-label="Create a branch of ${esc(pageName(env))}" data-tip="Create branch">${IC.plus}</button></div>`);
+  const sh = h(`<div class="shd"><span>Branches</span><span class="sp"></span><button type="button" class="ib24" aria-label="Create a branch of ${esc(pageName(env))}" data-tip="Create branch">${IC.plus}</button></div>`);
   sh.querySelector("button").onclick = () => fire("branch", S.page);
   body.append(sh);
   const list = h(`<div class="pgs" role="listbox" aria-label="Branches"></div>`);
@@ -353,7 +364,9 @@ function renderFile(head, body) {
   // layers: this page's frames (open one to reach its live page) and its annotations
   const boards = pageItems("board").sort((a, b) => a.y - b.y || a.x - b.x);
   const anns = [...pageItems("web"), ...pageItems("image"), ...pageItems("box"), ...pageItems("note"), ...pageItems("arrow"), ...pageItems("ink")];
-  body.append(h(`<div class="shd"><span>Layers</span><span class="n">${boards.length + anns.length || ""}</span></div>`));
+  const lh = h(`<div class="shd"><span>Layers</span><span class="sp"></span><button type="button" class="ib24" aria-label="Add a screen to this page" data-tip="Add a screen">${IC.plus}</button></div>`);
+  lh.querySelector("button").onclick = () => ((S.leftTab = "screens"), renderLeft());
+  body.append(lh);
   const tree = h(`<div class="ltree" role="tree" aria-label="Layers"></div>`);
   const s = S.sel;
   if (s?.kind === "el") EXP.add(s.item);
@@ -913,10 +926,8 @@ function designBoard(body, bid) {
   } })));
   L.append(h(`<div class="xyrow"><span class="xy"><i>X</i>${b.x}</span><span class="xy"><i>Y</i>${b.y}</span><span class="xy"><i>W</i>${b.w}</span><span class="xy"><i>H</i>${b.h}</span></div>`));
   body.append(L);
-  const acts = h(`<div class="isec"><div class="u-wrap"><button type="button" class="dbtn sm" data-a="pr">${IC.play}Run</button><button type="button" class="dbtn sm" data-a="dup">${IC.copy}Duplicate</button><button type="button" class="dbtn sm" data-a="agent">${IC.agent}Ask</button></div></div>`);
+  const acts = h(`<div class="isec"><div class="u-wrap"><button type="button" class="dbtn sm" data-a="dup">${IC.copy}Duplicate</button></div></div>`); // Run is in the frame's title; asking is the box under the canvas
   acts.querySelector('[data-a="dup"]').onclick = () => placeScreen(b.env, b.screen, b.state).then((it) => it && selectBoard(it.id));
-  acts.querySelector('[data-a="pr"]').onclick = () => fire("present", bid);
-  acts.querySelector('[data-a="agent"]').onclick = () => fire("ask-agent", {});
   body.append(acts);
 }
 
@@ -1363,46 +1374,38 @@ function designEl(body, s) {
   const bw = parseFloat(st["border-top-width"]) || 0;
   const hasStroke = bw > 0 && st["border-top-style"] !== "none";
   const stTok = tokenOf(STROKE, st["border-top-color"]);
-  const K = sec("Stroke");
-  const WIDTHS = [0, 0.5, 1, 2];
-  K.append(row("Width", segmented(WIDTHS.map((n) => ({ label: n ? `${n}` : "None", value: n })), hasStroke ? WIDTHS.find((n) => Math.abs(n - bw) < 0.01) ?? -1 : 0, (n) => set(n ? { "border-style": "solid", "border-width": `${n}px`, ...(hasStroke ? {} : { "border-color": STROKE[1].css }) } : { "border-style": "none", "border-width": null, "border-color": null }, "stroke"), { full: true, label: "Stroke width" })));
-  if (hasStroke) K.append(swatches(STROKE, stTok, (tk) => set({ "border-color": tk.css }, "stroke colour")));
+  // Nothing there: the section is its title and a +. Something there: its controls, and a − to take it away.
+  const MINUS = '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8"/></svg>';
+  const toggle = (has, what) => `<button type="button" class="ib24" data-a="tog" aria-label="${has ? `Remove the ${what}` : `Add a ${what}`}" data-tip="${has ? `Remove the ${what}` : `Add a ${what}`}">${has ? MINUS : IC.plus}</button>`;
+  const K = sec("Stroke", toggle(hasStroke, "stroke"));
+  K.querySelector('[data-a="tog"]').onclick = () => set(hasStroke ? { "border-style": "none", "border-width": null, "border-color": null } : { "border-style": "solid", "border-width": "1px", "border-color": STROKE[1].css }, "stroke");
+  if (hasStroke) {
+    const WIDTHS = [0.5, 1, 2];
+    K.append(row("Width", segmented(WIDTHS.map((n) => ({ label: `${n}`, value: n })), WIDTHS.find((n) => Math.abs(n - bw) < 0.01) ?? -1, (n) => set({ "border-style": "solid", "border-width": `${n}px` }, "stroke"), { full: true, label: "Stroke width" })));
+    K.append(swatches(STROKE, stTok, (tk) => set({ "border-color": tk.css }, "stroke colour")));
+  }
   body.append(K);
 
   // Effects
   const sh = st["box-shadow"];
-  const E = sec("Effects");
-  E.append(row("Shadow", segmented(SHADOWS.map(({ label, value }) => ({ label, value })), !sh || sh === "none" ? "none" : ownVal("box-shadow")?.includes("--sh-md") ? "sh-md" : ownVal("box-shadow")?.includes("--sh-sm") ? "sh-sm" : "custom", (v) => set({ "box-shadow": SHADOWS.find((x) => x.value === v)?.css ?? "none" }, "shadow"), { full: true, label: "Shadow" })));
+  const hasShadow = !!sh && sh !== "none";
+  const E = sec("Effects", toggle(hasShadow, "shadow"));
+  E.querySelector('[data-a="tog"]').onclick = () => set({ "box-shadow": hasShadow ? "none" : SHADOWS[1].css }, "shadow");
+  if (hasShadow) E.append(row("Shadow", segmented(SHADOWS.slice(1).map(({ label, value }) => ({ label, value })), ownVal("box-shadow")?.includes("--sh-md") ? "sh-md" : ownVal("box-shadow")?.includes("--sh-sm") ? "sh-sm" : "custom", (v) => set({ "box-shadow": SHADOWS.find((x) => x.value === v)?.css ?? "none" }, "shadow"), { full: true, label: "Shadow" })));
   body.append(E);
-
-  // off the system
-  const off = [];
-  if (!fillTok) off.push(`fill ${hexOf(st["background-color"])}`);
-  if (i.text && !tokenOf(INKS_, st.color)) off.push(`text ${hexOf(st.color)}`);
-  const fsz = px(st["font-size"]);
-  if (i.text && !SIZES.includes(fsz)) off.push(`${fsz}px type`);
-  if (!RADII.includes(rad)) off.push(`${rad}px radius`);
-  const badPad = [...new Set(pads.filter((p) => !SPACE.includes(p)))];
-  if (badPad.length) off.push(`${badPad.join(", ")}px padding`);
-  if (off.length) body.append(h(`<div class="isec"><div class="shnote">${IC.info}<div><b>Off the system</b><br><span>${esc(off.join(" · "))}. Pick a token above to bring it back.</span></div></div></div>`));
 
   // what this page changed on it
   if (cachedOverrides(s.env) === undefined) loadOverrides(s.env).then(() => S.sel === s && renderDesign());
   const mine = rulesFor(s.env, [i.selector, exact]);
   const C = sec("Changes on this element", `<span class="tct">${mine.reduce((n, x) => n + x.decls.length, 0) || ""}</span>`);
-  if (!mine.length) C.append(h(`<span class="lineage">None yet. Drag it, resize it from its handles, or change anything above; it's saved in ${esc(pageName(env))}'s overrides.css.</span>`));
-  else {
-    const ch = h(`<div class="chg"></div>`);
-    for (const x of mine) for (const [k, v] of x.decls) ch.append(h(`<div class="r"><b>${esc(k)}</b><span>${esc(v)}</span></div>`));
-    C.append(ch);
-  }
-  const acts = h(`<div class="u-wrap"><button type="button" class="dbtn sm" data-a="agent">${IC.agent}Ask an agent</button>${mine.length ? `<button type="button" class="dbtn sm" data-a="reset">${IC.restore}Reset</button>` : ""}<button type="button" class="dbtn sm err" data-a="rm">${IC.trash}Remove</button></div>`);
-  acts.querySelector('[data-a="agent"]').onclick = () => fire("ask-agent", {});
+  const ch = h(`<div class="chg"></div>`);
+  for (const x of mine) for (const [k, v] of x.decls) ch.append(h(`<div class="r"><b>${esc(k)}</b><span>${esc(v)}</span></div>`));
+  C.append(ch);
+  const acts = h(`<div class="u-wrap"><button type="button" class="dbtn sm" data-a="reset">${IC.restore}Reset</button><button type="button" class="dbtn sm err" data-a="rm">${IC.trash}Remove</button></div>`);
   acts.querySelector('[data-a="rm"]').onclick = () => removeEl();
-  const rs = acts.querySelector('[data-a="reset"]');
-  if (rs) rs.onclick = () => resetSelectors(s.env, [i.selector, exact]);
+  acts.querySelector('[data-a="reset"]').onclick = () => resetSelectors(s.env, [i.selector, exact]);
   C.append(acts);
-  body.append(C);
+  if (mine.length) body.append(C); // nothing changed: nothing to list or reset (Delete removes the layer)
 }
 
 function designInk(body, it) {
@@ -1691,7 +1694,7 @@ export function initPanels() {
   for (const b of document.querySelectorAll("#ltabs [data-g]"))
     b.addEventListener("click", () => {
       if (groupOf(S.leftTab) === b.dataset.g) return;
-      S.leftTab = lastIn[b.dataset.g];
+      S.leftTab = primaryOf(b.dataset.g);
       $("frame").classList.remove("ui-off");
       renderLeftBody(); // the heavy part first, inside the click...
       cancelAnimationFrame(fill);

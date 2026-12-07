@@ -126,12 +126,12 @@ files — from the canvas, an editor or an agent — reaches every open canvas.
 | | |
 |---|---|
 | **Home** | Your prototypes, with their open branches and a live preview. Click one to open it in a tab; **Import HTML** adds another. The top bar shows whether an agent is connected. |
-| **Branches** (File, left) | Main and every branch of the open prototype, like pages, with how many changes each has. Click one to go to its page; **+** creates a branch of the page you're on. |
-| **Layers** (File, left) | This page's frames — one per screen — and its notes, highlights and arrows. Open a frame to reach the live page's landmarks: sidebar, content, panels. |
-| **Screens** (left) | Every screen, state and flow the prototype offers. Click to place it on this page or drag it onto the canvas; **Place all** fills a row. Fourth Age lists its screens through its own prototype tools. |
-| **Agents** (left) | Ask for a change. From main it happens on a new branch, so main only changes when you merge. **Ask agent** in the canvas bar opens it. |
-| **Notes** (left) | Every note, highlight and comment on this page, or on all of the prototype's pages. |
-| **History** (left) | Versions of this page (restore one, or copy it as a new prototype) and the branches merged so far. |
+| **Branches** (Layers tab, left) | Main and every branch of the open prototype, like pages, with how many changes each has. Click one to go to its page; **+** creates a branch of the page you're on. |
+| **Layers** (Layers tab, left) | This page's frames — one per screen — and its notes, highlights and arrows. Open a frame to reach the live page's landmarks: sidebar, content, panels. |
+| **Add a screen** (the + beside Layers) | Every screen, state and flow the prototype offers. Click to place it on this page or drag it onto the canvas; **Place all** fills a row. Fourth Age lists its screens through its own prototype tools. |
+| **Agent** (left) | The record of what was asked and how each request went. Recipes open from the button at its top. Asking itself is the box under the canvas. |
+| **Notes** (from the Activity tab) | Every note, highlight and comment on this page, or on all of the prototype's pages. |
+| **Versions** (from the Activity tab) | Versions of this page (restore one, or copy it as a new prototype) and the branches merged so far. |
 | **Page banner** | Across the top of the canvas: which page this is. On a page with open branches (Main, usually): how they stand, and **Side by side** (each branch's screens in a row under the page's, with the branch's name, where it stands, Open, and Review and merge). On a branch: how many changes and conflicts, **Compare with main** (main's screens above the branch's, both live), **Update from main** and **Review and merge**. |
 | **Design** (right) | Whatever is selected: the page (its changes, or its branches when it's main), a frame (screen, state, size), an element (see below) or an annotation. |
 | **Settings** (right) | How this page runs: theme and variants, its flows (place one or play it in a new tab), Run and Share. The zoom is next to the tabs. |

@@ -767,3 +767,36 @@ test("ui: every button has a shape, every control a name, every section a card",
   assert.match(panels, /<span class="l lw" aria-hidden="true">Radius<\/span>/);
   assert.ok(!/numField\([^)]*icon/.test(panels) && !/icon = ""/.test(panels), "a field has no icon in place of its name");
 });
+
+// The left panel is three tabs with one list each. A tab's other lists open from a small button
+// and go back with one; there is no second row of switches, no title block above the lists and no
+// counts beside the section names. (After FigCraft's own panel: a file's pages, then its layers.)
+test("ui: the left panel is three tabs, one list each", () => {
+  const panels = read("panels.js");
+  const html = read("index.html");
+  assert.ok(!/id="lSub"/.test(html) && !/\$\("lSub"\)/.test(panels), "no sub-switch row");
+  assert.match(panels, /const primaryOf = \(g\) => GROUPS\[g\]\[0\]\[0\];/);
+  assert.match(panels, /S\.leftTab = primaryOf\(b\.dataset\.g\);/, "a tab opens on its own list");
+  const body = panels.slice(panels.indexOf("function renderLeftBody"), panels.indexOf("// ----- activity:"));
+  assert.match(body, /aria-label="Back to \$\{esc\(secs\[0\]\[1\]\)\}"/, "another list has its name and the way back");
+  assert.match(body, /for \(const \[t, label\] of secs\.slice\(1\)\)/, "and is opened from the tab's own list");
+  const file = panels.slice(panels.indexOf("function renderFile"), panels.indexOf("function renderFile") + 4200);
+  assert.ok(!/class="file"/.test(file), "no title block above the lists");
+  assert.match(file, /<div class="shd"><span>Branches<\/span><span class="sp"><\/span>/, "no count beside the name");
+  assert.match(file, /aria-label="Add a screen to this page"/, "screens are added from the Layers header");
+});
+
+// The inspector shows what a layer has. Stroke and Effects are a title and a + until there is one,
+// then their controls and a −, as in FigCraft; nothing is listed under Changes until something
+// changed; and there is no note about values off the design system.
+test("ui: the inspector shows what the layer has", () => {
+  const panels = read("panels.js");
+  const el = panels.slice(panels.indexOf("  // Stroke"), panels.indexOf("function designInk"));
+  assert.match(el, /const K = sec\("Stroke", toggle\(hasStroke, "stroke"\)\);/);
+  assert.match(el, /if \(hasStroke\) \{/);
+  assert.match(el, /const E = sec\("Effects", toggle\(hasShadow, "shadow"\)\);/);
+  assert.match(el, /if \(hasShadow\) E\.append\(/);
+  assert.match(el, /if \(mine\.length\) body\.append\(C\);/);
+  assert.ok(!/Off the system/.test(panels), "no note about off-system values");
+  assert.ok(!/Ask an agent<\/button>/.test(el), "asking is the box under the canvas");
+});

@@ -343,9 +343,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .lhd .ttl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .lhd .ttl b{font:600 14px/1.2 var(--fakt);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lhd .ttl span{font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lhd .file{flex:1;min-width:0;display:flex;align-items:center;gap:4px;margin:-4px 0 -4px -8px;padding:4px 8px;border-radius:8px;cursor:pointer;text-align:left;transition:background-color 120ms ease}
-.lhd .file:hover,.lhd .file[aria-expanded="true"]{background:var(--menu-hover)}
-.lhd .file .ic{color:var(--text-secondary)}
+
 /* section headers inside a panel — Figma's "Pages" and "Layers" */
 .shd{display:flex;align-items:center;gap:4px;height:32px;padding:0 8px 0 16px;font-size:12px;font-weight:500;color:var(--text-primary);flex-shrink:0}
 .shd .n{color:var(--text-secondary);font-weight:400}
@@ -1089,8 +1087,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .ltabs [data-t] .lb{margin-left:6px}
 .ltabs [data-t][aria-selected="true"]{color:var(--text-primary)}
 /* a tab's sections, as a switch under the tabs */
-.lsub{flex-shrink:0;padding:8px 8px 0}
-.lsub .segds{width:100%}
+
 .ltabs [data-t]:not([aria-selected="true"]):hover{color:var(--text-primary);background:color-mix(in srgb,var(--bg-hover) 60%,transparent)}
 .ltabs [data-t]:active{transform:scale(.97)}
 .ltabs [data-t]:focus-visible{outline:2px solid var(--ring-default);outline-offset:1px}
@@ -1575,6 +1572,16 @@ html[data-intro] .app{visibility:hidden}
 .hl-h h1{font-size:28px}
 .pempty b{font-size:16px}
 
+/* A left-panel list that isn't the tab's own: its name and the way back. On the tab's own list the
+   same row holds the buttons that open the others. */
+#lHead:empty{display:none} /* the Layers tab has nothing above its lists */
+#lHead:has(> .lnav:only-child){height:auto;min-height:0;padding:0;border-bottom:0}
+.lnav{display:flex;align-items:center;gap:4px;height:40px;padding:0 8px;flex-shrink:0}
+.lnav b{font-size:14px;font-weight:600}
+.lnav .ib24 .ic{transform:rotate(90deg)}
+.lnav .sp{flex:1}
+.lnav.more{gap:4px}
+.lnav .ghbtn.sm{height:24px;padding:0 8px;font-size:12px;color:var(--text-secondary)}
 /* The right panel is a stack of cards on the canvas, not one long sheet: a top card (who is here,
    Share, Design or Settings, the zoom) and one card for each section, with its title. A section's
    title folds it away. */
