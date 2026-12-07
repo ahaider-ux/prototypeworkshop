@@ -207,6 +207,14 @@ const vMask = (stops) => `linear-gradient(180deg,${stops})`;
 - In the Learn dialog a step change swaps the art with a 240 ms fade from a 4 px blur and the copy
   with a 150 ms fade from a 2 px blur; arrow keys change steps without animation.
 - Reduced motion keeps opacity and drops travel and blur.
+- A film is a run of product visuals, not a tour: each shot is one line in the serif on the left
+  and one live piece of the app in a window on the right, running off the frame. The work between
+  shots happens off camera; on camera there is one small action at most.
+- Recording a film: depth blur is slow to draw, so record in slow motion and play back at speed
+  (the browser's animation clock slowed over the DevTools protocol, waits and pointer moves
+  stretched to match). The slowed clock also slows the timestamp a frame callback is given, so a
+  tween that compares it with `performance.now()` (the canvas camera) stalls: give callbacks the
+  real clock on the recording page.
 
 ## 9. Audit (script it, then render)
 
@@ -330,6 +338,9 @@ From Atelier:
 - Made-up apps standing in for prototypes, with no real buttons behind them. Show empty states.
 - A peek or toast placed over the words it's next to, and a pointer covering its button's label:
   measure text as glyphs, and aim pointers with `data-aim`.
+- A film as a numbered click-through of the app on blue, yellow and ink fields (the first feature
+  reel). The owner called it slop: a walkthrough is a tutorial, not a film, and the colour fields
+  are the template look again.
 
 What worked:
 
@@ -346,3 +357,4 @@ What worked:
 | 2026-11-23 | Guides, Paper-style | A short plain headline (lowercase, the guide's point) centred on a flat dotted canvas, with one real piece of Atelier under it; no blooms | The pastel blooms and glossy pills read as dated ("Windows Vista"); Paper's and Flora's guides lead with a plain phrase and one product element; sample content had no meaning to the person reading it |
 | 2026-11-23 | The mark in depth | Lit tile (a top-light gradient, a bright top rim, a dark lower edge, a soft shadow in the tile's own colour); the pin with light, shade, a rim and a set-in eye, from shared gradients | Flat fills read as clip art next to dimensional app icons (60fps.design's app gallery, the owner's examples); kept one colour and one shape, so it stays the same mark |
 | 2026-11-23 | Studio light, in depth | Studio light; hero at scale, popover on a cropped surface, lift, macro DOF, focus pull, pointer on the control | Matches the studio-white app; product-led like the references (Shopify admin, Paper, Flora); every piece real |
+| 2026-12-07 | Film, calm product visuals | Atelier's paper ground with its dot grid; a large regular-weight serif line and one plain sentence on the left; one live window on the right running off the frame, the rest of the app frosted behind the piece in focus; a still companion over a corner; a slow push in; the lockup to end | The owner rejected the walkthrough reel and asked for product visuals with Granola's calm (its structure only: white ground, serif headline, product window off the edge, a companion on a corner); every piece is the real app |
