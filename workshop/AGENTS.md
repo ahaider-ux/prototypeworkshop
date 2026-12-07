@@ -65,7 +65,12 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   (`--glass-*` tokens: floating panels, capsule toolbar and banner, menus and dialogs), nearly solid
   with a hairline rim and a soft shadow, no bright top edge; the
   inspector's controls follow DialKit (number bars with the label and value inside, `numField` in
-  `ui/panels.js`). Motion timing follows transitions.dev's tokens (250ms smooth-out
+  `ui/panels.js`). Every inspector field is the same bar: 32px tall, an 8px corner, the
+  `--dk-surface` tint (no white boxes, no shadows), text 12px in. Type inside is 12px in the
+  interface font: a section title 600, a value 500 in ink, a label or unit 400 in grey; numbers
+  are tabular, not monospace, and a unit sits against its number. A section's padding is 12px
+  and its rows and columns are 8px apart; a label over its field is 4px above it. A new control
+  takes these; a test in `test/ui.test.js` holds them. Motion timing follows transitions.dev's tokens (250ms smooth-out
   `cubic-bezier(.22,1,.36,1)` for tabs and slides, 150ms for appear, 2px blur on content swaps).
   All three are design references only: no code or assets are copied from any of them.
   Anything still loading shows it: words that say so ("Loading…", "Running…", "Connecting…") get

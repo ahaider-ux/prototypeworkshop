@@ -437,7 +437,8 @@ banner, menus and dialogs float above it as glass with capsule controls and conc
 Workspace menu → **Glass** sets how clear it is (clear, balanced, frosted); reduced-transparency
 settings make it solid. The inspector's controls follow DialKit: each number is a bar with its label
 and value inside — drag or click it to set (bars with a range fill to the value), click the number
-to type, arrow keys to step.
+to type, arrow keys to step. Every field in the inspector is the same bar (one height, corner, tint
+and inset), with labels in grey, values in ink, and numbers in the interface font so they line up.
 
 
 The Libra logo, icons, design tokens and the Fourth Age prototype belong to Libra. They are not

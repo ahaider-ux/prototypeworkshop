@@ -800,3 +800,47 @@ test("ui: the inspector shows what the layer has", () => {
   assert.ok(!/Off the system/.test(panels), "no note about off-system values");
   assert.ok(!/Ask an agent<\/button>/.test(el), "asking is the box under the canvas");
 });
+
+// Inside the inspector every field is the same bar: one height, one corner, one tint, one inset,
+// and type in one size and one family, so a number in a field and a word in a dropdown look alike.
+// Before, numbers were monospace, the Radius field was a white box holding a grey one, dropdowns
+// had a 10px corner beside 8px fields, and text sat 10px in on some fields and 12px on others.
+test("ui: inspector fields share one corner, tint, inset and type", () => {
+  const css = read("app.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sels: m[1].split(",").map((x) => x.trim()), body: m[2] }));
+  // what the last rule naming this selector sets for a property
+  const last = (sel, prop) => {
+    let v;
+    for (const r of rules) if (r.sels.includes(sel)) for (const d of r.body.split(";")) { const i = d.indexOf(":"); if (i > 0 && d.slice(0, i).trim() === prop) v = d.slice(i + 1).trim(); }
+    return v;
+  };
+  for (const sel of [".nf", ".nfdd", ".rp .ddtrig", ".rp .setrow", ".rp .xy", ".rp .algrid", ".rp .afld-in", ".segds"]) assert.equal(last(sel, "border-radius"), "8px", `${sel} has the 8px corner`);
+  for (const sel of [".nfdd", ".rp .ddtrig", ".rp .segds", ".rp .setrow", ".rp .xy", ".rp .algrid", ".rp .afld-in"]) assert.equal(last(sel, "background"), "var(--dk-surface)", `${sel} has the one tint`);
+  assert.equal(last(".nf", "background"), "var(--dk-surface,var(--bg-input))");
+  for (const sel of [".nf", ".nfdd", ".rp .ddtrig", ".rp .segds", ".rp .xy", ".rp .afld-in"]) assert.equal(last(sel, "height"), "32px", `${sel} is 32px tall`);
+  assert.ok(!last(".nfdd", "box-shadow"), "the Radius field is not a raised white box");
+  // a segment sits 2px inside its bar, so its corner is 2px less
+  assert.equal(last(".rp .segds button", "border-radius"), "6px");
+  assert.ok(!last(":is(.lp,.rp) .segds button", "border-radius"), "nothing later rounds a segment back to 8px");
+  // segments grow from their own word: in equal thirds "Centre" ran into its padding
+  assert.equal(last(".rp .segds.full button", "flex"), "1 1 auto");
+  // one family and size: labels 400, values 500
+  assert.equal(last(".nf .l", "font"), "400 12px/1 var(--fakt)");
+  assert.equal(last(".nfdd .l.lw", "font"), "400 12px/1 var(--fakt)");
+  assert.equal(last(".nf .u", "font"), "400 12px/1 var(--fakt)");
+  assert.equal(last(".nf input", "font"), "500 12px/1 var(--fakt)");
+  assert.equal(last(".rp .xy", "font"), "500 12px/1 var(--fakt)");
+  assert.equal(last(".rp .irow>.k", "font-weight"), "400");
+  for (const sel of [".nf input", ".rp .xy", ".rp .ddtrig"]) assert.equal(last(sel, "font-variant-numeric"), "tabular-nums", `${sel} lines its digits up`);
+  // text starts 12px in on every field
+  assert.equal(last(".nf .l", "padding"), "0 6px 0 12px");
+  assert.equal(last(".nfdd .l.lw", "padding"), "0 6px 0 12px");
+  assert.equal(last(".rp .ddtrig", "padding"), "0 8px 0 12px");
+  assert.equal(last(".rp .setrow", "padding"), "0 6px 0 12px");
+  assert.equal(last(".rp .xy", "padding"), "0 12px");
+  assert.equal(last(".rp .afld-in", "padding"), "0 12px");
+  // a section's rows are as far apart as its columns
+  assert.equal(last(".rp .isec", "gap"), "8px");
+  assert.equal(last(".rp .isec", "padding"), "12px");
+  assert.equal(last(".g2", "gap"), "8px");
+});
