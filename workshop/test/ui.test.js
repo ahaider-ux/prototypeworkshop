@@ -177,16 +177,27 @@ test("ui: the intro's pin steps aside while the word lands", () => {
 
 // Made-up apps once filled the canvas and the intro, with no real buttons behind them. Cards are
 // only real prototypes; a spare place is an empty-state card whose click does the real thing, and
-// the intro's screen is Atelier's own empty state, not a fake design.
-test("ui: nothing made up stands in for a prototype", () => {
+// the intro's screens are Atelier's own sample prototype, loaded for real, not a fake design.
+test("ui: nothing made up stands in for a prototype", async () => {
   const app = read("app.js");
   const level = app.slice(app.indexOf("function homeLevelOf"), app.indexOf("function renderHomeCanvas"));
   for (const run of ["run: openImport", "run: () => openSpaces()", "run: openConnect", "run: () => createBranch(root.id)"]) assert.ok(level.includes(run), `the canvas's placeholder cards do something real: ${run}`);
   assert.match(read("home.js"), /if \(act && !act\.deep\) return act\.run\?\.\(\);/);
+  // the intro's screens are the sample prototype itself, loaded, never a drawn stand-in
   const intro = read("intro.js");
-  const page = intro.slice(intro.indexOf("const PAGE"), intro.indexOf("\n", intro.indexOf("const PAGE")));
-  assert.match(page, /class="pempty/, "the intro's screen is the empty state");
-  assert.ok(!/class="ipg|class="pc"/.test(page), "no made-up page or project cards");
+  const page = intro.slice(intro.indexOf("const PAGE = "), intro.indexOf("\n", intro.indexOf("const PAGE = ")));
+  assert.match(page, /<iframe class="ipage" src="\/ui\/sample\.html"/, "the intro's screens are the real sample");
+  assert.ok(!/class="ipg|class="pc"|pempty/.test(intro), "no made-up page, project cards or drawn screens");
+  // and it tells the loop as the app does: the ask box, a branch's title with the app's own status words, a merge
+  const { branchStatus } = await import("../ui/boardfacts.js");
+  for (const st of [branchStatus({ working: 1 }), branchStatus({ changes: 1 })]) assert.ok(intro.includes(st.label), `the intro says "${st.label}" as the canvas does`);
+  assert.match(intro, /class="tbask"/);
+  assert.match(intro, /class="srow"/);
+  assert.match(intro, /Merged into Main/);
+  // flat paper: no gradient behind the intro and no gloss on its tiles (the owner asked for no gradient)
+  const css = read("app.css");
+  assert.match(css, /\.intro::before\{[^}]*background:var\(--i-paper\);/);
+  assert.ok(!/--i-studio|--i-lit|--studio:/.test(css), "no gradient tokens for the intro");
 });
 
 // Atelier is light only. There was a dark theme with a switch in the menu; the owner asked for it

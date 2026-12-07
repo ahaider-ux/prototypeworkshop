@@ -35,7 +35,7 @@
   --switch-off:#d5dce5;--switch-on:#12161c;--ring-default:rgba(47,125,225,.5);--menu-hover:rgba(0,0,0,.045);
   --on-primary:#ffffff;--on-accent:#fff;--tip-bg:#12161c;--tip-ink:#ffffff;--knob:#fff;--page:#fff;
   --note-bg:#fff6d6;--note-edge:#f1e2a6;
-  --i-paper:#f6f9fc;--i-ink:#12161c;--i-red:#e03131;--i-orange:#f76707;--i-yellow:#ffd43b;--i-white:#fff;--skel:#eef1f5;--skel-hi:#f8fafc;
+  --i-paper:#f6f9fc;--i-ink:#12161c;--i-red:#e03131;--i-yellow:#ffd43b;--i-white:#fff;--skel:#eef1f5;--skel-hi:#f8fafc;
   --sh-sm:0 1px 2px rgba(0,0,0,.05);--sh-card:0 0 0 .5px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.04),0 4px 8px -2px rgba(0,0,0,.05),0 18px 36px -12px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.9);--sh-card-hi:0 0 0 .5px rgba(0,0,0,.1),0 2px 3px rgba(0,0,0,.05),0 10px 20px -6px rgba(0,0,0,.08),0 32px 64px -16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.9);--sh-md:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07),0 0 0 .5px rgba(0,0,0,.07);--sh-field:0 0 0 1px rgba(0,0,0,.1);
   --sh-btn:0 0 0 1px rgba(0,0,0,.09),0 1px 1px rgba(0,0,0,.03);
   --sh-chat:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07),0 0 0 .5px rgba(0,0,0,.08);--sh-modal:0 2px 6px rgba(0,0,0,.04),0 24px 64px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.08);
@@ -45,9 +45,9 @@
   --sh-ink:0 1px 2px rgba(0,0,0,.12);--sh-ink-hover:0 1px 2px rgba(0,0,0,.16);
   --sh-btn-hover:0 0 0 1px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.05);
   /* the studio light behind the home: white from above, falling to a soft grey (light, not decoration) */
-  --studio:radial-gradient(140% 90% at 50% -12%,#ffffff 0%,#f3f7fb 42%,#e3ebf4 100%);--i-studio:var(--studio);
+  
   /* product pictures: a flat canvas with a faint dot grid */
-  --pv-base:#f4f4f3;--pv-dot:rgba(0,0,0,.09);--i-page-fill:rgba(0,0,0,.05);--i-page-line:rgba(0,0,0,.12);--i-lit:linear-gradient(180deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,0) 46%,rgba(0,0,0,.07) 100%);--i-lit-rim:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.14);
+  --pv-base:#f4f4f3;--pv-dot:rgba(0,0,0,.09);--i-page-fill:rgba(0,0,0,.05);--i-page-line:rgba(0,0,0,.12);
   --display:'Atelier Display','Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   --fakt:'Atelier Sans','Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;--serif:ui-serif,'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif;
   --mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
@@ -1116,7 +1116,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .intro{position:fixed;inset:0;z-index:1000;overflow:hidden;background:transparent;color:var(--i-ink);font-family:var(--fakt);cursor:default;transition:opacity 400ms var(--ease-smooth),transform 400ms var(--ease-smooth)}
 /* the paper is its own layer, so lifting it away is an opacity fade the compositor does alone (a
    background-colour change would repaint the whole screen every frame) */
-.intro::before{content:"";position:absolute;inset:0;background:var(--i-studio),var(--i-paper);pointer-events:none;will-change:opacity;transition:opacity 480ms var(--ease-io) 180ms}
+.intro::before{content:"";position:absolute;inset:0;background:var(--i-paper);pointer-events:none;will-change:opacity;transition:opacity 480ms var(--ease-io) 180ms}
 .intro.land::before{opacity:0}
 .intro.out{opacity:0;transform:scale(1.02);pointer-events:none}
 /* the landing: the paper lifts off the app while the lockup flies into the header */
@@ -1130,7 +1130,7 @@ html[data-intro] body{background:var(--i-paper)}
 html[data-intro] .app{visibility:hidden}
 .istage{position:absolute;left:50%;top:50%;width:1600px;height:1000px;transform:translate(-50%,-50%) scale(var(--k,1));transform-origin:50% 50%}
 /* the app's pieces at their real size, shown large, with a slow push */
-.icol{position:absolute;inset:0;transform-origin:50% 50%;transform:scale(1.5);will-change:transform;animation:i-push 1400ms linear 1400ms both}
+.icol{position:absolute;inset:0;transform-origin:50% 50%;transform:scale(1.5);will-change:transform;animation:i-push 3300ms linear 740ms both}
 @keyframes i-push{from{transform:scale(1.5)}to{transform:scale(1.56)}}
 /* a piece pops in with a little overshoot, and leaves by a cut */
 .ip{position:absolute;opacity:0;transform-origin:50% 50%;animation:i-in 420ms var(--ease-smooth) var(--in) both;pointer-events:none}
@@ -1139,30 +1139,28 @@ html[data-intro] .app{visibility:hidden}
 /* glass over flat paper shows only paper: no blur, which would be redone every frame under the slow push */
 .intro .ip *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .ip button{pointer-events:none}
-/* frames: a page with its title, and the selection as the canvas draws it */
+/* frames: a screen with its title, as the canvas draws them. The page inside is the sample prototype, loaded and scaled down */
 .ip.p-frame{background:var(--i-white);box-shadow:0 0 0 1px var(--border-subtle)}
 .ip.p-frame .flbl{position:absolute;left:0;top:-24px;font-size:14px;color:var(--text-secondary);white-space:nowrap}
-.ip.p-frame .flbl.on{color:var(--text-accent)}
-.ip.p-frame .iempty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
-.ip.p-frame .iempty::before{margin:0 auto 8px}
-.isel{position:absolute;inset:-1px;box-shadow:0 0 0 1px var(--text-accent)}
-.isel i{position:absolute;width:8px;height:8px;background:var(--i-white);box-shadow:0 0 0 1px var(--text-accent)}
-.isel .ic1{left:-4px;top:-4px}.isel .ic2{right:-4px;top:-4px}.isel .ic3{left:-4px;bottom:-4px}.isel .ic4{right:-4px;bottom:-4px}
+.ip.p-frame .ipw{position:absolute;inset:0;overflow:hidden}
+.ip.p-frame .ipage{position:absolute;left:0;top:0;width:1000px;height:632px;border:0;transform-origin:0 0;transform:scale(var(--s))}
+.ip.p-frame .srow{left:0;top:-8px;margin:0}
+.ip.p-v2{z-index:3}
+.ip.p-v2.fly .srow{display:none}
+.ip.p-ink{z-index:4}
+/* the ask box: the request is typed into it */
+.ip.p-ask .tbask{align-items:center}
+.iaskt{flex:1;min-width:0;height:32px;font-size:14px;line-height:32px;white-space:nowrap;overflow:hidden}
+.iaskt:empty::before{content:attr(data-ph);color:var(--text-placeholder)}
+.iaskt:not(:empty)::after{content:"";display:inline-block;width:2px;height:16px;margin-left:1px;vertical-align:-3px;background:var(--text-primary)}
 
 /* real marker strokes, drawn on */
 /* hand-drawn marks: the path is redrawn frame by frame (on eights) by intro.js */
 .ip.p-ink svg,.iund svg{width:100%;height:100%;overflow:visible}
 .ik.red{fill:var(--i-red)}.ik.blue{fill:var(--text-accent)}
-.ip.p-peek .pinpeek{pointer-events:none}
-.ip.p-toolbar .tb{position:relative;left:auto;bottom:auto;transform:none;max-width:none}
 .ip.p-toast .toast{width:auto;min-width:0} /* hugs its words, lined up under the comment */
 .ip.p-toast .tt2{display:inline-flex;align-items:center;gap:6px}
 .ip.p-toast .tt2 .ic{width:16px;height:16px;color:var(--text-accent)}
-/* the agent's cursor (translate, not transform: the arrival animation owns transform) */
-.ip.p-cursor{display:inline-flex;align-items:flex-start;gap:2px;z-index:4;transition:translate 640ms var(--ease-io)}
-.ip.p-cursor svg{width:26px;height:26px;fill:var(--i-orange);stroke:var(--i-white);stroke-width:1.2;stroke-linejoin:round}
-.ip.p-cursor b{margin-top:16px;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:500;color:var(--i-white);background:var(--i-orange)}
-.ip.p-cursor.go{translate:-506px 36px} /* arrives at the frame's corner, beside the empty state, not on it */
 /* the mark: a comment pin with an eye, in one flat colour (no gloss, rim or shadow) */
 .pinmark{display:block;width:100%;height:100%;overflow:visible;--m-b:var(--text-accent);--m-e:var(--i-white)}
 .pinmark .pb{fill:var(--m-b)}
@@ -1181,7 +1179,6 @@ html[data-intro] .app{visibility:hidden}
 .itile>.ic3,.imk>.ic3{left:-11px;bottom:-11px;border-left-width:1px;border-bottom-width:1px}
 .itile>.ic4,.imk>.ic4{right:-11px;bottom:-11px;border-right-width:1px;border-bottom-width:1px}
 .iopen,.ibrand{position:absolute;inset:0;border-radius:23%;overflow:hidden}
-.ibrand::after,.iopen .ot::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--i-lit);box-shadow:var(--i-lit-rim);pointer-events:none}
 .ibrand .pinmark{position:relative;z-index:1}
 .ot{position:absolute;inset:0;display:grid;place-items:center}
 .ot .ic{width:38px;height:38px;stroke-width:1.6}
@@ -1512,6 +1509,10 @@ html[data-intro] .app{visibility:hidden}
 .pv-page{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
 .pv-page i{height:44px;border-radius:4px;background:var(--i-page-fill)}
 .pv-page .hd{grid-column:1/4;width:40%;height:10px;border-radius:8px;background:var(--i-page-line)}
+/* a selection as the canvas draws it: an outline with four handles */
+.isel{position:absolute;inset:-1px;box-shadow:0 0 0 1px var(--text-accent)}
+.isel i{position:absolute;width:8px;height:8px;background:var(--i-white);box-shadow:0 0 0 1px var(--text-accent)}
+.isel .ic1{left:-4px;top:-4px}.isel .ic2{right:-4px;top:-4px}.isel .ic3{left:-4px;bottom:-4px}.isel .ic4{right:-4px;bottom:-4px}
 .pv .isel{position:absolute;inset:-1px}
 .pv .pinpeek{position:relative;width:100%;pointer-events:none}
 

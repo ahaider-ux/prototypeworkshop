@@ -91,7 +91,11 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   wait while someone drags (`setBusy`). What the pointer is over comes from the cell maths, not
   hit-testing. Its pure maths lives in `ui/motion.js`, tested in Node. Nothing made up stands in
   for a prototype, on the home or in the intro: a slot without a real one is a placeholder card
-  that does something real (add a prototype, new branch).
+  that does something real (add a prototype, new branch). The intro (`ui/intro.js`) tells the
+  studio loop with the sample prototype loaded in small frames (ask box → two branches under
+  Main → ready → one ringed → merged), on flat paper: no gradient behind it and no gloss on its
+  tiles. Its beats are the constants at the top of the file; when the loop's wording changes in
+  the app (a status label, the ask box), change it there too.
 - **Warm, light and a little analogue, never cold.** The app is a studio, not a dashboard. Beyond
   the paper tones and the serif: cards on the home canvas sit a little off square, like papers on a
   desk, and straighten under the pointer; the first level greets you by the time of day with the

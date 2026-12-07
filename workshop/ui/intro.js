@@ -1,21 +1,24 @@
-// The first-run intro: six seconds that show what Atelier does, in its own interface.
+// The first-run intro: seven seconds that show what Atelier does, in its own interface.
 //
 // Creative direction: product-led and restrained, the way the studios people admire present
-// software. The real interface, large and calm, one story at a time, never a wall of parts: an empty
-// frame is selected, a hand rings it, an agent says it's on it and goes there, and a toast says its
-// branch is ready to review. Nothing made up stands in for a prototype: what isn't real is shown in
-// Atelier's own empty state. Ink and paper with one blue accent (the agent's cursor and the hand's
-// marker are the only other colours); no gradients. The brand is the comment pin with an eye: a
-// little critic that peeks at your work, and in the end drops onto the "i" of the name.
+// software. The real interface, large and calm, one story at a time, never a wall of parts, and
+// the story is the studio loop on one canvas: a request is typed into the ask box for two
+// versions, each arrives as its own branch under Main while an agent works, they come back ready
+// to review, a hand rings the one that works, and it merges into Main. The screens are Atelier's
+// own sample prototype, really loaded (never a drawn stand-in): a version is the same page with
+// the branch's change on top. Ink on flat paper with one blue accent (the hand's red marker is
+// the only other colour); no gradients. The brand is the comment pin with an eye: a little critic
+// that peeks at your work, and in the end drops onto the "i" of the name.
 //
-// Beats:
-//   0.15–1.3 s one crop-marked tile cutting through the app's tools, in black and white
-//   1.4–1.7 s  the screen, the toolbar and the agent's comment arrive around it
-//   1.65 s     a hand rings the empty frame; 1.75 s the agent's cursor heads there
-//   2.45 s     "Branch ready to review"
-//   2.75–3.25 s everything cuts away, outside in
-//   3.25–3.6 s the tile flashes through the palette down to the pin
-//   3.6–4.9 s  the pin alone (it blinks), hops up while "atelıer" types, then drops onto the i
+// Beats (the times are in the constants below):
+//   0.15–0.7 s one crop-marked tile cutting through the app's tools, in black and white
+//   0.75 s     Main and the ask box arrive; "Go darker" is typed, for two versions, and sent
+//   1.7 s      two branches arrive under Main, "Agent working"
+//   2.35 s     they come back in their new look, "Ready to review"
+//   2.7 s      a hand rings the second; 3.25 s it flies up into Main; "Merged into Main"
+//   4.05 s     everything cuts away, outside in; the tile pops back and flashes through the
+//              palette down to the pin
+//   4.5–5.8 s  the pin alone (it blinks), rises while "atelıer" types, then drops onto the i
 //   → hold (one more blink); the pin fades as the word flies into the header, and the header's
 //     own pin appears once the word is in place
 // Skips on a click or Esc. Shown once per browser; replay from the Atelier menu or /?intro.
@@ -36,21 +39,44 @@ const circlePts = (cx, cy, rx, ry, turns = 1.12) => Array.from({ length: 60 }, (
   const a = -2.2 + (i / 59) * Math.PI * 2 * turns;
   return [cx + Math.cos(a) * rx * (1 + i / 400), cy + Math.sin(a) * ry * (1 - i / 500)];
 });
-// the screen being worked on: an empty frame, in Atelier's own empty state (no made-up design: the
-// intro never pretends to be someone's prototype)
-const PAGE = `<div class="pempty iempty"><b>Start screen</b>Ask an agent to design it</div>`;
+// The screens: Atelier's own sample prototype (ui/sample.html, original and synthetic), loaded for
+// real and shown small. Its look lives in a few variables, so a branch's change shows at this size.
+const PAGE_W = 1000,
+  PAGE_H = 632;
+const PAGE = (w) => `<span class="ipw"><iframe class="ipage" src="/ui/sample.html" tabindex="-1" aria-hidden="true" scrolling="no" style="--s:${w / PAGE_W}"></iframe></span>`;
+// what each version changed: the sample's own dark theme, and the second with a warm accent
+const LOOKS = {
+  one: { theme: "dark" },
+  two: { theme: "dark", vars: { "--accent": "var(--i-yellow)", "--accent-ink": "var(--i-ink)" } },
+};
+const ASK = "Go darker";
+// a branch's title over its screens, as the canvas draws it
+const ROW = (n) => `<div class="srow">${IC.fork}<b>${ASK} · ${n}</b><span class="tagro info shimmer">Agent working</span></div>`;
+
+// The beats, in ms
+const SCENE = 740, // the tile cuts out; Main and the ask box arrive
+  TYPE = 1000,
+  SEND = 1640,
+  BRANCH = 1720,
+  READY = 2350,
+  RING = 2700,
+  MERGE = 3250,
+  FLY = 380,
+  CUT = 4050,
+  LOCK = 4510,
+  END = LOCK + 2550;
 
 // [class, x, y, w, h, in ms, out ms, html]. x/y: the top-left in the collage, from its centre. The
-// collage is shown at 1.5–1.56×, so everything stays inside ±440 × ±270 (paper all round it) and
-// clear of the centre tile (±64). Few pieces, each one doing something: no decoration.
+// collage is shown at 1.5–1.56×, so everything stays inside ±440 × ±300 (paper all round it). Laid
+// out as the canvas is: the original on top, its branches in a row under it, the ask box below.
+// Few pieces, each one doing something: no decoration.
 const PIECES = () => [
-  ["toolbar", -267, 196, 0, 0, 1420, 2760, "TOOLBAR"],
-  ["frame", -430, -150, 300, 196, 1400, 2820, `<span class="flbl on">Start screen</span>${PAGE}<span class="isel">${CORNERS}</span>`],
-  ["ink", -425, -127, 290, 150, 1640, 2820, "INK:circle"],
-  ["pin", 96, -196, 0, 0, 1480, 3060, `<span class="pin agent u-rel u-m0"><span class="pi">C</span></span>`],
-  ["peek", 140, -228, 0, 0, 1560, 2880, `<div class="pinpeek u-rel"><div class="ph"><span class="cav agent">C</span><b>Claude</b><span>now</span></div><p>On it: designing this screen, on a branch.</p></div>`],
-  ["cursor", 300, -40, 0, 0, 1600, 2820, `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5 13 8l-4.3 1.2L7 13.5Z"/></svg><b>Claude</b>`],
-  ["toast", 144, 72, 0, 0, 2450, 2960, `<div class="toast is-open u-rel"><div class="tcol"><span class="tt2">${IC.fork}Branch ready to review</span></div></div>`],
+  ["frame main", -180, -268, 360, 228, SCENE, CUT + 90, `<span class="flbl">Main</span>${PAGE(360)}`],
+  ["ask", -200, 240, 400, 0, SCENE + 80, CUT, `<div class="tbask"><span class="iaskt" data-ph="Ask for a change to Library"></span><span class="askv"><span class="k">Versions</span><span class="segds"><button type="button" class="on">1</button><button type="button">2</button><button type="button">3</button></span></span><button type="button" class="sendb" disabled>${IC.send}</button></div>`],
+  ["frame v1", -315, 24, 300, 190, BRANCH, CUT + 30, `${ROW(1)}${PAGE(300)}`],
+  ["frame v2", 15, 24, 300, 190, BRANCH + 80, MERGE + FLY, `${ROW(2)}${PAGE(300)}`],
+  ["ink", -5, 1, 340, 236, RING, MERGE, "INK:circle"],
+  ["toast", 200, -176, 0, 0, MERGE + FLY + 30, CUT + 60, `<div class="toast is-open u-rel"><div class="tcol"><span class="tt2">${IC.check}Merged into Main</span></div></div>`],
 ];
 
 // Hand-drawn marks move like hand-drawn marks: on eights (125 ms a frame), drawn on in four frames
@@ -58,7 +84,7 @@ const PIECES = () => [
 // paper. The interface around them moves smooth. Machines glide, hands flicker.
 const FRAME_MS = 125;
 const INKS = {
-  circle: { w: 290, h: 150, color: "red", strokes: [circlePts(145, 75, 130, 62)], pen: "marker", size: 6 },
+  circle: { w: 340, h: 236, color: "red", strokes: [circlePts(170, 118, 156, 106)], pen: "marker", size: 6 },
   under: {
     w: 400, h: 36, color: "blue", pen: "marker", size: 9,
     strokes: [Array.from({ length: 30 }, (_, i) => { const t = i / 29; return [12 + 374 * t, 24 - 3 * Math.sin(Math.PI * t) - 10 * t * t]; })],
@@ -92,18 +118,16 @@ const OPENERS = [
   `<span class="ot ink">${IC.frame}</span>`,
   `<span class="ot white">${IC.cmt}</span>`,
   `<span class="ot ink">${IC.draw}</span>`,
-  `<span class="ot white">${IC.agent}</span>`,
-  `<span class="ot ink">${IC.fork}</span>`,
-  `<span class="ot blue">${IC.play}</span>`,
+  `<span class="ot white">${IC.fork}</span>`,
+  `<span class="ot blue">${IC.agent}</span>`,
 ];
-const OPEN_AT = [160, 360, 560, 760, 960, 1160];
+const OPEN_AT = [150, 265, 380, 495, 610];
 const FLASHES = [
-  ["f1", 3260],
-  ["f2", 3340],
-  ["f3", 3420],
-  ["f4", 3500],
+  ["f1", CUT + 140],
+  ["f2", CUT + 220],
+  ["f3", CUT + 300],
+  ["f4", CUT + 380],
 ];
-const END = 6300;
 
 let running = null;
 export const introSeen = () => {
@@ -113,16 +137,6 @@ export const introSeen = () => {
     return true; // no storage (a private window, a preview): never hold the app back with it
   }
 };
-
-// a real piece of the page underneath, without its ids
-function copyOf(id) {
-  const src = document.getElementById(id);
-  if (!src) return "";
-  const c = src.cloneNode(true);
-  for (const el of [c, ...c.querySelectorAll("[id]")]) el.removeAttribute("id");
-  for (const el of c.querySelectorAll("[data-tip]")) el.removeAttribute("data-tip");
-  return c;
-}
 
 // Where the dotless i's stem is, from layout in the font actually showing (Inter, or whatever this
 // computer falls back to), in stage px from the top-left of the word. A dotless i rises exactly
@@ -257,34 +271,69 @@ export function playIntro({ force = false } = {}) {
   for (const [cls, x, y, w, hh, tin, tout, html] of PIECES()) {
     // piece classes get a p- prefix: bare names (toast, pin…) would pick up the app's own rules
     const el = h(`<div class="ip ${cls.split(" ").map((c) => "p-" + c).join(" ")}" style="left:${W / 2 + x}px;top:${H / 2 + y}px;${w ? `width:${w}px;` : ""}${hh ? `height:${hh}px;` : ""}--in:${tin}ms"></div>`);
-    if (html === "TOOLBAR") {
-      const c = copyOf("tb");
-      if (!c) continue;
-      el.append(c);
-    } else if (html.startsWith("INK:")) {
+    if (html.startsWith("INK:")) {
       el.innerHTML = inkSvg(html.slice(4));
       addInk(el.querySelector(".ik"), tin + 60);
     } else el.innerHTML = html;
     col.append(el);
     at(tout, () => el.classList.add("cut")); // a cut, never a fade
   }
-  at(1750, () => col.querySelector(".p-cursor")?.classList.add("go")); // the agent goes to the cards
-  // the opening tile
+  const piece = (name) => col.querySelector(`.p-${name}`);
+  // a screen takes a branch's look: the sample's theme and variables, swapped with a short blur
+  const dress = (el, look) => {
+    const frame = el?.querySelector(".ipage");
+    const go = () => {
+      const doc = frame.contentDocument?.documentElement;
+      if (!doc) return;
+      doc.setAttribute("data-theme", look.theme);
+      // the intro's own colours, read here: the page inside can't see this document's variables
+      for (const [k, v] of Object.entries(look.vars || {})) doc.style.setProperty(k, getComputedStyle(root).getPropertyValue(v.slice(4, -1)).trim());
+      frame.animate([{ opacity: 0.4, filter: "blur(2px)" }, { opacity: 1, filter: "none" }], { duration: 240, easing: "ease-out" });
+    };
+    if (!frame) return;
+    if (frame.contentDocument?.readyState === "complete" && /sample\.html$/.test(frame.contentDocument.URL)) go();
+    else frame.addEventListener("load", go, { once: true });
+  };
+  const ready = (el) => {
+    const tag = el?.querySelector(".tagro");
+    if (!tag) return;
+    tag.className = "tagro ok";
+    tag.textContent = "Ready to review";
+    tag.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)" }, { transform: "scale(1)" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
+  };
+  // the opening tile, which cuts out as the scene starts
   const tile = root.querySelector(".itile");
   const open = root.querySelector(".iopen");
   OPEN_AT.forEach((ms, i) => at(ms, () => ((open.innerHTML = OPENERS[i]), tile.classList.add("on"))));
-  at(1300, () => tile.classList.add("grow"));
-  at(1420, () => ((open.innerHTML = ""), tile.classList.add("brand")));
-  at(2560, () => blinkTile()); // the pin looks the arrangement over
-  const blinkTile = () => (tile.classList.remove("blink"), void tile.offsetWidth, tile.classList.add("blink"));
-  // the collapse: palette flashes down to the pin
+  at(SCENE, () => ((open.innerHTML = ""), tile.classList.remove("on")));
+  // the request: typed into the ask box, for two versions, and sent
+  const ask = piece("ask");
+  const typed = ask?.querySelector(".iaskt");
+  const send = ask?.querySelector(".sendb");
+  [...ASK].forEach((_, i) => at(TYPE + i * 55, () => typed && ((typed.textContent = ASK.slice(0, i + 1)), (send.disabled = false))));
+  at(TYPE + 360, () => ask?.querySelectorAll(".segds button").forEach((b, i) => b.classList.toggle("on", i === 1)));
+  at(SEND, () => send?.animate([{ transform: "scale(1)" }, { transform: "scale(.86)" }, { transform: "scale(1)" }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }));
+  at(SEND + 70, () => typed && ((typed.textContent = ""), (send.disabled = true)));
+  // the branches come back, one a beat after the other
+  at(READY, () => (dress(piece("v1"), LOOKS.one), ready(piece("v1"))));
+  at(READY + 150, () => (dress(piece("v2"), LOOKS.two), ready(piece("v2"))));
+  // the one that was ringed merges: it flies up onto Main, and Main is it from then on
+  at(MERGE, () => {
+    const v2 = piece("v2");
+    if (!v2) return;
+    v2.classList.add("fly");
+    v2.animate([{ translate: "0 0", scale: 1 }, { translate: "-165px -273px", scale: 1.2 }], { duration: FLY, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" });
+  });
+  at(MERGE + FLY, () => dress(piece("main"), LOOKS.two));
+  // the collapse: the tile pops back as the scene cuts away, and flashes through the palette down to the pin
+  at(CUT + 60, () => tile.classList.add("on", "grow", "brand"));
   FLASHES.forEach(([cls, ms]) => at(ms, () => (tile.classList.remove("f1", "f2", "f3", "f4"), tile.classList.add(cls))));
-  at(3580, () => root.classList.add("lock"));
-  at(3820, blink);
+  at(LOCK, () => root.classList.add("lock"));
+  at(LOCK + 240, blink);
   // the name types on while the pin hops up to watch; then it drops onto the i
   // the pin rises to wait right above where the ı will be (the letters are laid out before they
   // show), so when it drops it falls straight down onto the stem
-  at(3960, () => {
+  at(LOCK + 380, () => {
     root.classList.add("typing");
     const d = dotAt();
     mk.animate([{ transform: getComputedStyle(mk).transform }, { transform: `translate(${d.cx - W / 2}px, ${d.cy - 78 - H / 2}px) scale(${(d.size * 1.25) / 72})` }], { duration: 460, easing: "cubic-bezier(.34,1.3,.64,1)", fill: "forwards" });
@@ -294,12 +343,12 @@ export function playIntro({ force = false } = {}) {
     letters[i].classList.add("on");
     caret.style.left = letters[i].offsetLeft + letters[i].offsetWidth + 12 + "px";
   };
-  [3990, 4080, 4170, 4260, 4360].forEach((ms, i) => at(ms, () => type(i)));
-  at(4560, () => placeDot(false));
-  [4900, 4990].forEach((ms, i) => at(ms, () => type(5 + i)));
-  at(5250, () => root.classList.remove("typing"));
-  addInk(root.querySelector(".iund .ik"), 5300); // the hand underlines it
-  at(5700, blink);
+  [410, 500, 590, 680, 780].forEach((ms, i) => at(LOCK + ms, () => type(i)));
+  at(LOCK + 980, () => placeDot(false));
+  [1320, 1410].forEach((ms, i) => at(LOCK + ms, () => type(5 + i)));
+  at(LOCK + 1670, () => root.classList.remove("typing"));
+  addInk(root.querySelector(".iund .ik"), LOCK + 1720); // the hand underlines it
+  at(LOCK + 2120, blink);
   at(END, () => end(true));
 
   // the pin, from wherever it is, onto the dot of the i

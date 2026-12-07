@@ -63,11 +63,13 @@ handwriting. Both are OFL-1.1. Font files don't live in this repository: Atelier
 the same fonts if they're installed on the computer, and otherwise system fonts, so nothing is
 required to run it.
 
-The first time a browser opens Atelier, a six-second intro plays, product-led and restrained: one
+The first time a browser opens Atelier, a seven-second intro plays, product-led and restrained: one
 tile cuts through the app's tools in black and white, then a single story in Atelier's own
-interface, large and calm. An empty frame (Atelier's own empty state: the intro never fakes a design) is
-selected, a hand rings it, Claude says it's on it and its cursor goes there, and a toast says the
-branch is ready to review. Hand-drawn ink moves like
+interface, large and calm: the studio loop. "Go darker" is typed into the ask box for two
+versions; each arrives as a branch under Main while an agent works and comes back ready to
+review; a hand rings the one that works, it flies up into Main, and a toast says it merged. The
+screens are the sample prototype itself, loaded for real (the intro never fakes a design).
+Hand-drawn ink moves like
 stop-motion, eight frames a second, drawn on and then gently "boiling". Everything cuts away, the
 tile flashes through the palette, the name types on, the mark (a comment pin with an eye) drops
 onto the "i" with a squash, and a hand underlines it. Then the pin fades as the word flies into the
