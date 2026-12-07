@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plainName } from "../ui/names.js";
+import { plainName, saidBy } from "../ui/names.js";
 
 // A layer is called what a designer would call it, not its selector.
 test("names: what the page calls it comes first", () => {
@@ -56,4 +56,16 @@ test("names: controls are named by what they are", () => {
   assert.equal(plainName({ tag: "nav", classes: ["sidebar"] }), "Sidebar", "a name of its own beats the kind");
   assert.equal(plainName({ tag: "button" }), "Button");
   assert.equal(plainName({ tag: "img" }), "Image");
+});
+
+// A card that is one button was named by all its text run together ("The Salt RoadIlse MarenTravel…").
+// Its pieces are read with spaces, and a control that says too much goes by its first piece.
+test("names: a control made of several pieces of text is read piece by piece", () => {
+  assert.equal(saidBy(["Add", " a book"]), "Add a book");
+  assert.equal(saidBy(["12", "books"]), "12 books");
+  assert.equal(saidBy(["\n  ", "The Salt Road", "Ilse Maren", "Travel", "64% read"]), "The Salt Road");
+  assert.equal(plainName({ tag: "button", classes: ["card"], text: saidBy(["The Salt Road", "Ilse Maren", "Travel", "64% read"]) }), "The Salt Road");
+  assert.equal(saidBy(["A sentence that is long enough to be clipped on its own"]), "A sentence that is long enough to be clipped on its own");
+  assert.equal(saidBy(["OK", "a much longer explanation of what this button will do"]), "OK a much longer explanation of what this button will do");
+  assert.equal(saidBy(), "");
 });

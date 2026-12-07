@@ -793,6 +793,8 @@ const fmt = (v, key = "") => (v === null || v === undefined || v === "" ? (key.s
 async function openReview(id) {
   const env = S.envs.get(id);
   if (!env || !isBranch(env)) return;
+  // the review answers any "finished: review and merge" notice still up; left there, they sit on top of it
+  for (const t of $("toasts").querySelectorAll(".toast .ib24")) t.click();
   let d;
   try {
     d = await api(`envs/${id}/diff`);
@@ -1648,6 +1650,8 @@ async function boot() {
   // takes you back to where you were. `show` sets it; without it, it toggles.
   let beforeStudies = null;
   on("studies", (show) => {
+    const rows = show?.rows || 1; // after a request for versions: how many rows to bring into view
+    if (show?.rows) show = true;
     const next = typeof show === "boolean" ? show : !S.studies;
     if (next && !S.studies) beforeStudies = camNow();
     const was = S.studies;
@@ -1655,7 +1659,7 @@ async function boot() {
     sideOn = next ? S.page : null;
     sync();
     renderBanner();
-    requestAnimationFrame(() => (S.studies ? fitStudies() : was && flyTo(beforeStudies)));
+    requestAnimationFrame(() => (S.studies ? fitStudies({ rows }) : was && flyTo(beforeStudies)));
   });
   // A request went out. From Main it has its own branch (or several): show them under this page,
   // where they hang with how they're going, instead of leaving for one. n: how many branches (0 on
@@ -1668,7 +1672,7 @@ async function boot() {
     if (!n) return toast("Sent to the agent", connected ? "It works on this branch" : "It waits until an agent is connected", wait);
     await loadWorkspace();
     for (const e of envList()) if (e.parent === S.page) loadDiff(e.id);
-    fire("studies", true);
+    fire("studies", { rows: n });
     toast(n === 1 ? "Sent to the agent" : `${n} versions started`, connected ? (n === 1 ? "It works on its own branch, under this page" : "Each is on its own branch, under this page") : "Waiting under this page until an agent is connected", wait);
   });
   on("diff", () => S.view === "home" && renderHome()); // a branch's counts on the home canvas

@@ -164,7 +164,8 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   `ui/boardfacts.js`, the read-only rows in `buildGhosts` and their titles in `drawRowTitles`,
   `ui/canvas.js`) hangs each branch's screens in a row under the page's, newest first, each row
   with the branch's name, where it stands, Open and Review and merge; it opens on one screen and the
-  newest branch's version of it, and stays on when you come back from a branch. **Versions** (the
+  newest branch's version of it, and stays on when you come back from a branch; asking for several
+  versions brings every one of them into view (`fitStudies({ rows })`). **Versions** (the
   ask box on Main; `versionRequests`) sends one request per version, each on its own
   numbered branch, and shows them side by side instead of leaving for one. Words: the thing is a
   branch, the original is Main, the view is Side by side; do not add a second name for any of them.
@@ -219,7 +220,9 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   (an aria-label, alt text, a placeholder; for a box, only when short enough to be a name), a text
   layer's own text, a container's id or class read as words (`hm-card` is Card, `pageHome` is Page
   home, `poOv` is Overlay; prefixes, state and utility classes, generated hashes and unreadable
-  abbreviations are dropped), and otherwise what kind of thing it is (Button, Image, Group). The
+  abbreviations are dropped), and otherwise what kind of thing it is (Button, Image, Group). A
+  control made of several pieces of text is read piece by piece, and a long one takes its first
+  piece (`saidBy`). The
   selector stays as small print: under the name in the inspector, and as the tooltip in the layer
   tree and the trail. Requests to agents still carry the selector. Use `nameOf(el)` wherever a
   layer is named to a person; do not show `info.label` (the selector) as a name.
@@ -234,7 +237,8 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   and the canvas bar's Ask agent), raised for the others (`.dbtn`), outlined for quiet ones
   (`.ghbtn`); bare words are links. One main action per region: the header's, the banner's, the
   canvas bar's. The right panel is a stack of cards on the canvas (`.rtop`, then one `.isec` per
-  section); a section's title folds it (`sec()` in `ui/panels.js`, remembered by title). Every
+  section); a section's title folds it (`sec()` in `ui/panels.js`, remembered by title). Only the
+  cards take the pointer: the panel's empty space lets clicks through to the canvas under it. Every
   control is named in a word; a pictogram alone is not a label. What to do next is the first line of the
   canvas bar with the button that does it (`#cprompt`, `renderSteps`), not in the header and not
   in a toast.

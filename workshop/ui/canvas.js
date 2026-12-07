@@ -283,8 +283,10 @@ export function fitPair(opts) {
 }
 // Side by side opens like Compare: one screen (the selected one, or the one nearest the middle of
 // the view) with the first branch's version under it, large enough to see what changed. The other
-// screens and branches are a pan away, not every one at thumbnail size.
-export function fitStudies(opts) {
+// screens and branches are a pan away, not every one at thumbnail size. After a request for
+// several versions (`rows`: how many were asked for), every one of them is in view under the
+// screen, so the second isn't hidden under the canvas bar the moment it is made.
+export function fitStudies({ rows: asked = 1, ...opts } = {}) {
   const own = pageItems("board");
   const rows = [...GH.values()].filter((g) => g.study);
   if (!rows.length) return;
@@ -294,7 +296,8 @@ export function fitStudies(opts) {
   const b = own.find((x) => x.id === S.sel?.item) || own.reduce((a, x) => (far(x) < far(a) ? x : a));
   const first = rows.filter((g) => g.row === 0);
   const g = first.find((x) => x.screen === b.screen && (x.state || "") === (b.state || "")) || first.reduce((a, x) => (Math.abs(x.x - b.x) < Math.abs(a.x - b.x) ? x : a));
-  const r = rectsBounds([b, g]);
+  const more = rows.filter((x) => x.row > 0 && x.row < asked && x.x === g.x); // the same screen in the other new rows
+  const r = rectsBounds([b, g, ...more]);
   fitRect({ ...r, y0: r.y0 - 40 }, { maxZ: 1, pad: 32, ...opts });
 }
 export const camNow = () => ({ ...S.cam });

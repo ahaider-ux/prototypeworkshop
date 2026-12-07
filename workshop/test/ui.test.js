@@ -632,7 +632,14 @@ test("ui: a page shows its branches side by side with it", () => {
   assert.match(rows, /\.hidden = !f\.changes;/, "nothing to review until the branch has changes");
   assert.match(cv, /if \(std\?\.study\) return fire\("go", std\.env\);/, "a double-click on a branch's screen opens the branch");
   const fit = cv.slice(cv.indexOf("export function fitStudies"), cv.indexOf("export const camNow"));
-  assert.match(fit, /const r = rectsBounds\(\[b, g\]\);/, "it opens on one screen and the first branch's version of it, not every screen at thumbnail size");
+  const app0 = read("app.js");
+  assert.match(fit, /const r = rectsBounds\(\[b, g, \.\.\.more\]\);/, "it opens on one screen and the branches' versions of it, not every screen at thumbnail size");
+  // asked for two versions: both are in view (the second used to sit under the canvas bar)
+  assert.match(fit, /const more = rows\.filter\(\(x\) => x\.row > 0 && x\.row < asked && x\.x === g\.x\);/);
+  assert.match(read("app.js"), /fire\("studies", \{ rows: n \}\);/, "a request brings every version it asked for into view");
+  // opening the review puts away the notices that offered it (they sat on top of the dialog)
+  const review = app0.slice(app0.indexOf("async function openReview"), app0.indexOf("d = await api(`envs/${id}/diff`)"));
+  assert.match(review, /for \(const t of \$\("toasts"\)\.querySelectorAll\("\.toast \.ib24"\)\) t\.click\(\);/);
   assert.match(cv, /l\.hidden = s\.w < 64 \|\| !!it\.study;/, "a row has one title, not one per screen");
   const app = read("app.js");
   assert.match(app, /on\("studies", \(show\) => \{/);
@@ -664,7 +671,7 @@ test("ui: asking happens under the canvas, and the answer hangs under the origin
   assert.match(ask, /if \(e\.key === "Enter" && !e\.shiftKey && !e\.isComposing\) \(e\.preventDefault\(\), sendAsk\(\)\);/);
   const app = read("app.js");
   const on = app.slice(app.indexOf('on("asked"'), app.indexOf('on("diff", () => S.view === "home"'));
-  assert.match(on, /await loadWorkspace\(\);[\s\S]*fire\("studies", true\);/, "the new branch is shown under the page it came from");
+  assert.match(on, /await loadWorkspace\(\);[\s\S]*fire\("studies", \{ rows: n \}\);/, "the new branch is shown under the page it came from");
   // with nothing selected the inspector has nothing to say, bar a branch's changes; a page's name and brief are settings
   assert.match(panels, /if \(!s\) return designPage\(body, pageEnv\(\), "changes"\);/);
   assert.match(panels, /designPage\(body, env, "page"\);/);
@@ -816,6 +823,14 @@ test("ui: the inspector shows what the layer has", () => {
 // and type in one size and one family, so a number in a field and a word in a dropdown look alike.
 // Before, numbers were monospace, the Radius field was a white box holding a grey one, dropdowns
 // had a 10px corner beside 8px fields, and text sat 10px in on some fields and 12px on others.
+// The right panel is a full-height column over the canvas, drawn as separate cards. Its empty
+// space once took clicks: a branch row's Review and merge under it did nothing.
+test("ui: the right panel's empty space lets clicks through to the canvas", () => {
+  const css = read("app.css");
+  assert.match(css, /\n\.rp,\.rp \.pbody\{pointer-events:none\}/, "the column and its scroll area take no clicks");
+  assert.match(css, /\n\.rp>:not\(\.pbody\),\.rp \.pbody>\*\{pointer-events:auto\}/, "its cards do");
+});
+
 test("ui: inspector fields share one corner, tint, inset and type", () => {
   const css = read("app.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sels: m[1].split(",").map((x) => x.trim()), body: m[2] }));

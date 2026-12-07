@@ -1599,6 +1599,11 @@ html[data-intro] .app{visibility:hidden}
 .rp{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-radius:0;overflow:visible;gap:8px}
 .rp .rtop,.rp .isec{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass);border-radius:var(--r-panel)}
 .rp .rtop{flex-shrink:0}
+/* Only the cards take the pointer. The panel is a full-height column over the canvas, and with
+   nothing selected most of it is empty: taking clicks there swallowed whatever lay underneath
+   (a branch row's Review and merge, a frame's Run). */
+.rp,.rp .pbody{pointer-events:none}
+.rp>:not(.pbody),.rp .pbody>*{pointer-events:auto}
 .rp .rtabs{border-bottom:0}
 .rp .pbody{display:flex;flex-direction:column;gap:8px;margin:0 -8px -8px;padding:0 8px 8px;scrollbar-width:none}
 .rp .isec{border-bottom:0;flex-shrink:0}

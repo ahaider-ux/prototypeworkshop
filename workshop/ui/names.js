@@ -64,6 +64,15 @@ export function plainName({ tag = "", id = "", classes = [], role = "", label = 
   return kind || (said ? clip(said) : "Group");
 }
 
+// What a control made of several pieces of text says. The pieces are read with a space between
+// them (run together they made "The Salt RoadIlse MarenTravel"); a whole card that is one button
+// says too much to be a name, so it goes by its first piece, which is its title.
+export function saidBy(pieces = []) {
+  const parts = pieces.map(tidy).filter(Boolean);
+  const all = parts.join(" ");
+  return all.length > 28 && parts.length > 1 && parts[0].length >= 3 ? parts[0] : all;
+}
+
 // the facts plainName needs, read off an element (in the prototype's own document)
 export function nameOf(el) {
   if (!el || el.nodeType !== 1) return "Layer";
@@ -71,7 +80,12 @@ export function nameOf(el) {
   for (const n of el.childNodes) if (n.nodeType === 3) text += n.nodeValue;
   const leaf = !el.children.length;
   // a button or link says what its contents say, not only its own text nodes
-  if (!tidy(text) && (el.localName === "button" || el.localName === "a" || /^h[1-6]$/.test(el.localName)) && el.textContent.length < 200) text = el.textContent;
+  if (!tidy(text) && (el.localName === "button" || el.localName === "a" || /^h[1-6]$/.test(el.localName)) && el.textContent.length < 200) {
+    const pieces = [];
+    const walk = el.ownerDocument.createTreeWalker(el, 4); // text nodes
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) pieces.push(n.nodeValue);
+    text = saidBy(pieces);
+  }
   return plainName({
     tag: el.localName,
     id: el.id,
