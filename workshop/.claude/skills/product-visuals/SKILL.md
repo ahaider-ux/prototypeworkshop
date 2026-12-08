@@ -207,9 +207,11 @@ const vMask = (stops) => `linear-gradient(180deg,${stops})`;
 - In the Learn dialog a step change swaps the art with a 240 ms fade from a 4 px blur and the copy
   with a 150 ms fade from a 2 px blur; arrow keys change steps without animation.
 - Reduced motion keeps opacity and drops travel and blur.
-- A film is a run of product visuals, not a tour: each shot is one line in the serif on the left
-  and one live piece of the app in a window on the right, running off the frame. The work between
-  shots happens off camera; on camera there is one small action at most.
+- A film is one take: a serif line and three short points on the left, and on the right one
+  window of the live app, whole, standing still, where one thing changes in place (an ask becomes
+  branches under the original, one is merged, Main changes). No cuts, no camera moves, no depth
+  blur and no pointer: controls show their own pressed state. The point that is happening is in
+  ink and its line fills as it plays.
 - Recording a film: depth blur is slow to draw, so record in slow motion and play back at speed
   (the browser's animation clock slowed over the DevTools protocol, waits and pointer moves
   stretched to match). The slowed clock also slows the timestamp a frame callback is given, so a
@@ -341,6 +343,9 @@ From Atelier:
 - A film as a numbered click-through of the app on blue, yellow and ink fields (the first feature
   reel). The owner called it slop: a walkthrough is a tutorial, not a film, and the colour fields
   are the template look again.
+- A film cut into six shots, each with its own headline, a pushed-in camera and frosted depth
+  (the second film). Calmer than the reel, but still a sequence of scenes about the app. The
+  owner asked for the way Granola shows its product instead: one window, one change.
 
 What worked:
 
@@ -358,3 +363,4 @@ What worked:
 | 2026-11-23 | The mark in depth | Lit tile (a top-light gradient, a bright top rim, a dark lower edge, a soft shadow in the tile's own colour); the pin with light, shade, a rim and a set-in eye, from shared gradients | Flat fills read as clip art next to dimensional app icons (60fps.design's app gallery, the owner's examples); kept one colour and one shape, so it stays the same mark |
 | 2026-11-23 | Studio light, in depth | Studio light; hero at scale, popover on a cropped surface, lift, macro DOF, focus pull, pointer on the control | Matches the studio-white app; product-led like the references (Shopify admin, Paper, Flora); every piece real |
 | 2026-12-07 | Film, calm product visuals | Atelier's paper ground with its dot grid; a large regular-weight serif line and one plain sentence on the left; one live window on the right running off the frame, the rest of the app frosted behind the piece in focus; a still companion over a corner; a slow push in; the lockup to end | The owner rejected the walkthrough reel and asked for product visuals with Granola's calm (its structure only: white ground, serif headline, product window off the edge, a companion on a corner); every piece is the real app |
+| 2026-12-08 | Film, one take | Paper ground with the dot grid; a serif line and three short points on the left (the current one in ink, its hairline filling); one window on the right showing the canvas between the panels with the ask box at its foot; the app's own canvas fit is the only movement; the lockup to end | Looked at Granola's own videos: its channel films are live action, and its product motion is one small window in open space where sparse notes become enhanced notes in place, beside a serif line and three points. Structure only; nothing of theirs is used |
