@@ -8,11 +8,12 @@ import { rulesFor, loadOverrides } from "./styles.js";
 import { loadRecipes } from "./recipes.js";
 import { playIntro } from "./intro.js";
 import { mountHomeCanvas } from "./home.js";
-import { renderGrid } from "./browse.js";
-import { branchStatus, branchCounts, greeting, waitingLine } from "./boardfacts.js";
+import { renderGrid, boardPics } from "./browse.js";
+import { branchStatus, branchCounts, cardLine, greeting, waitingLine } from "./boardfacts.js";
 import { outline } from "./ink.js";
 import { FEATURES, artEl, openLearn } from "./visuals.js";
-import { firstSteps, stepDone, welcomeLine } from "./firststeps.js";
+import { firstSteps, stepDone } from "./firststeps.js";
+import { changeName, plainValue } from "./names.js";
 
 const store = {
   get(k, d) {
@@ -134,8 +135,9 @@ function renderAgent() {
   const ws = S.ws;
   const hs = ws?.harnesses || [];
   const on = !!(hs.length || ws?.agent);
-  // not connected: the one visible call to action in the header; connected: a quiet status pill
-  $("agentBtn").className = on ? "dbtn sm agst" : "createbtn sm agst cta";
+  // a quiet pill either way: it says whether a tool is connected and opens the setup. The filled
+  // button on a screen is the level's own action (New prototype, New branch, Ask), not this.
+  $("agentBtn").className = on ? "dbtn sm agst" : "dbtn sm agst cta";
   $("agentDot").classList.toggle("on", on);
   if (on) markStep("connect", { quiet: !document.querySelector("#modal.open") }); // said only if they were connecting it just now
   $("agentTxt").innerHTML = hs.length ? `<b>${esc(hs[0].client)}</b> connected` : ws?.agent ? `Requests run with <b>${esc(ws.agent.name)}</b>` : "Connect your AI tool";
@@ -318,11 +320,11 @@ function homeLevelOf(rs) {
     const brs = openBranches(root.id).sort((a, b) => String(b.branch?.at || b.created || "").localeCompare(String(a.branch?.at || a.created || "")));
     const mc = commentsOn(root.id);
     const items = [
-      { id: root.id, name: "Main", meta: ["The agreed version", plural(boardsOf(root.id).length, "screen"), branchCounts({ comments: mc })].filter(Boolean).join(" · "), board: firstBoard(root.id), cue: "Open", cls: "hproj", kind: "main", edited: lastEdit(root.id), tag: { label: "Agreed version", tone: "" }, rows: [["Screens", String(boardsOf(root.id).length)], ["Comments", String(mc)], ["Edited", lastEdit(root.id) ? timeAgo(lastEdit(root.id)) : "—"]] },
+      { id: root.id, name: "Main", meta: ["The agreed version", plural(boardsOf(root.id).length, "screen"), branchCounts({ comments: mc })].filter(Boolean).join(" · "), board: firstBoard(root.id), cue: "Open", cls: "hproj", kind: "main", edited: lastEdit(root.id), tag: { label: "Agreed version", tone: "" }, line: cardLine({ kind: "main", screens: boardsOf(root.id).length, comments: mc, when: timeAgo(lastEdit(root.id)) }) },
       ...brs.map((b) => {
         const f = branchFacts(b);
         const st = branchStatus(f);
-        return { id: b.id, name: b.name, meta: [st.label, branchCounts(f), `${b.author || "Someone"}, ${timeAgo(b.branch?.at || b.created)}`].filter(Boolean).join(" · "), board: firstBoard(b.id), cue: "Open", kind: "branch", edited: b.branch?.at || b.created, tag: st, rows: [["Started by", b.author || "Someone"], ["Started", timeAgo(b.branch?.at || b.created)], ["Changes", String(f.changes)], ["Comments", String(f.comments)]] };
+        return { id: b.id, name: b.name, meta: [st.label, branchCounts(f), `${b.author || "Someone"}, ${timeAgo(b.branch?.at || b.created)}`].filter(Boolean).join(" · "), board: firstBoard(b.id), cue: "Open", kind: "branch", edited: b.branch?.at || b.created, tag: st, line: cardLine({ kind: "branch", by: b.author || "Someone", when: timeAgo(b.branch?.at || b.created), changes: f.changes, comments: f.comments }) };
       }),
     ];
     const actions = [{ title: "New branch", desc: "Try an idea without touching Main", icon: IC.fork, cue: "Branch", run: () => createBranch(root.id) }];
@@ -338,12 +340,12 @@ function homeLevelOf(rs) {
       const brs = openBranches(e.id);
       const ready = brs.filter((b) => branchStatus(branchFacts(b)).tone === "ok").length;
       const edited = lastEdit(e.id);
-      return { id: e.id, name: e.name, edited, board: firstBoard(e.id), cue: "Enter", cls: "hproj", deep: true, kind: "project", tag: ready ? { label: `${ready} ready to review`, tone: "ok" } : null, rows: [["Screens", String(boardsOf(e.id).length)], ["Open branches", String(brs.length)], ["Edited", edited ? timeAgo(edited) : "—"]], meta: [plural(boardsOf(e.id).length, "screen"), brs.length ? plural(brs.length, "branch", "branches") : "", ready ? `${ready} ready to review` : ""].filter(Boolean).join(" · ") };
+      return { id: e.id, name: e.name, edited, board: firstBoard(e.id), cue: "Enter", cls: "hproj", deep: true, kind: "project", tag: ready ? { label: `${ready} ready to review`, tone: "ok" } : null, line: cardLine({ kind: "project", screens: boardsOf(e.id).length, branches: brs.length, when: timeAgo(edited) }), meta: [plural(boardsOf(e.id).length, "screen"), brs.length ? plural(brs.length, "branch", "branches") : "", ready ? `${ready} ready to review` : ""].filter(Boolean).join(" · ") };
     })
     .sort((a, b) => String(b.edited || "").localeCompare(String(a.edited || "")));
   const actions = [
     { title: "Guides", desc: `${FEATURES.length} short guides to what you can do here`, cue: "Enter", deep: true, art: () => artEl("intro"), run: () => goIn("guides") },
-    ...(rs.length || stepsOn() ? [] : [{ title: "Start with the sample", desc: "A small reading-list app to branch and change", icon: IC.play, cue: "Open", run: addSample }]),
+    ...(rs.length || stepsOn() ? [] : [{ title: "Open the sample", desc: "A small reading-list app to branch and change", icon: IC.play, cue: "Open", run: addSample }]),
     { title: "Add a prototype", desc: "Import an HTML file or a whole folder", icon: IC.upload, cue: "Start", run: openImport },
     ...(S.ws.spaces ? [{ title: "Connect a folder", desc: "Edit prototypes where they live", icon: IC.folder, cue: "Connect", run: () => openSpaces() }] : []),
     ...(S.ws.harnesses?.length ? [] : [{ title: "Connect your AI tool", desc: "It works on branches; you review", icon: IC.agent, cue: "Connect", run: openConnect }]),
@@ -380,21 +382,59 @@ function renderHomeGrid(rs) {
   const keep = inProject ? (FILTERS.find((f) => f[0] === S.homeFilter) || FILTERS[0])[2] : () => true;
   let items = lv.items.filter((it) => keep(it));
   if (S.homeSort === "name") items = items.slice().sort((a, b) => (a.kind === "main" ? -1 : b.kind === "main" ? 1 : a.name.localeCompare(b.name)));
-  // Guides is a tab here, not a block; the other actions are cards (hidden while a filter is on)
-  const actions = S.homeFilter && S.homeFilter !== "all" && inProject ? [] : lv.actions.filter((a) => !a.deep);
-  let head;
+  // The grid holds the level's own things and nothing else: Main is a card like the rest (first,
+  // and tagged), adding one is the bar's button, and the guides are cards only on their own page.
+  const guides = lv.key === "guides" ? lv.actions : [];
+  let head, empty;
   if (lv.key === "space") {
     head = h(`<div class="hhead"></div>`);
-    head.append(homeGreeting(rs));
-    const fs = firstStepsCard(rs);
-    if (fs) head.append(fs);
+    // an empty space is its own first step: say so once, with one way in
+    if (rs.length) {
+      head.append(homeGreeting(rs));
+      const fs = firstStepsCard(rs);
+      if (fs) head.append(fs);
+    } else empty = emptySpace();
   } else {
     head = h(`<header class="bhead"><h1></h1><p></p></header>`);
     head.querySelector("h1").textContent = lv.title;
     head.querySelector("p").textContent = lv.sub;
+    // inside a project, the filters sit under its title, over what they filter, each with its count
+    if (inProject && lv.items.length > 1) {
+      const tabs = h(`<div class="htabs2" role="tablist" aria-label="Show"></div>`);
+      for (const [k, label, test] of FILTERS) {
+        const on = (S.homeFilter || "all") === k;
+        const b = h(`<button type="button" role="tab" aria-selected="${on}" class="${on ? "on" : ""}"><span></span><span class="tct"></span></button>`);
+        b.firstChild.textContent = label;
+        b.querySelector(".tct").textContent = String(lv.items.filter(test).length);
+        b.onclick = () => ((S.homeFilter = k), (homeKey = ""), renderHome());
+        tabs.append(b);
+      }
+      head.append(tabs);
+    }
   }
   homeGrid?.destroy();
-  homeGrid = renderGrid(el, { items, actions, open: lv.open, head });
+  homeGrid = renderGrid(el, { items: items.map((it) => (it.kind === "main" ? it : { ...it, tag: it.tag?.tone ? it.tag : null })), guides, open: lv.open, more: (it, anchor) => envMenu({ anchor, env: it.id }), head, empty });
+}
+// A space with nothing in it: what it is, what goes here, and one thing to press. The sample is the
+// way in (value before setup); bringing your own is beside it.
+function emptySpace() {
+  const el = h(`<section class="bempty"><h1>No prototypes yet</h1><p>A prototype is an HTML file or a folder of them. Open the sample to see how Atelier works, or bring in your own.</p><div class="bempty-a"><button type="button" class="createbtn" data-a="sample">${IC.play}Open the sample</button><button type="button" class="dbtn" data-a="import">${IC.upload}Import HTML</button></div></section>`);
+  el.querySelector('[data-a="sample"]').onclick = addSample;
+  el.querySelector('[data-a="import"]').onclick = openImport;
+  if (S.ws.spaces) {
+    const b = h(`<button type="button" class="dbtn">${IC.folder}Connect a folder</button>`);
+    b.onclick = () => openSpaces();
+    el.querySelector(".bempty-a").append(b);
+  }
+  return el;
+}
+// Everything that adds a prototype, behind the one New button (the bar's and the sidebar's)
+function newMenu(anchor, opts) {
+  menu(anchor, [
+    { label: "Import HTML", icon: IC.upload, onClick: openImport },
+    ...(S.ws.spaces ? [{ label: "Connect a folder", icon: IC.folder, onClick: () => openSpaces() }] : []),
+    { label: "Open the sample", icon: IC.play, onClick: addSample },
+  ], opts);
 }
 // The bar over the home's main area: where you are (and the way back), then how to see it (filter
 // tabs with counts, sort, grid or canvas) and the one main action for this level.
@@ -403,27 +443,18 @@ function renderHomeTop(rs) {
   const lv = S.homeSection === "activity" ? { key: "activity", title: "Activity", items: [] } : homeLevelOf(rs);
   const deep = lv.key !== "space";
   const view = homeView();
-  top.replaceChildren(h(`<nav class="hcrumb" aria-label="Where you are"><button type="button" data-a="up"${deep ? "" : ' aria-current="page"'}>Home</button>${deep ? `${IC.chevr}<b></b>` : ""}</nav>`), h(`<div class="htabs2" role="tablist"></div>`), h(`<span class="sp"></span>`), h(`<div class="hctl"></div>`));
+  top.replaceChildren(h(`<nav class="hcrumb" aria-label="Where you are"><button type="button" data-a="up"${deep ? "" : ' aria-current="page"'}>Home</button>${deep ? `${IC.chevr}<b></b>` : ""}</nav>`), h(`<span class="sp"></span>`), h(`<div class="hctl"></div>`));
   top.querySelector('[data-a="up"]').onclick = () => (S.homeSection === "activity" ? goSection("home") : goIn(null));
   if (deep) top.querySelector(".hcrumb b").textContent = lv.title;
-  const tabs = top.querySelector(".htabs2"),
-    ctl = top.querySelector(".hctl");
-  const tab = (label, n, on, fn) => {
-    const b = h(`<button type="button" role="tab" aria-selected="${on}" class="${on ? "on" : ""}"><span></span><span class="tct"></span></button>`);
-    b.firstChild.textContent = label;
-    b.querySelector(".tct").textContent = String(n);
-    b.onclick = fn;
-    tabs.append(b);
-  };
+  const ctl = top.querySelector(".hctl");
   if (lv.key === "activity") return;
   if (view === "grid") {
-    if (lv.key.startsWith("in:")) for (const [k, label, test] of FILTERS) tab(label, lv.items.filter(test).length, (S.homeFilter || "all") === k, () => ((S.homeFilter = k), (homeKey = ""), renderHome()));
-    else (tab("Projects", rs.length, lv.key === "space", () => goIn(null)), tab("Guides", FEATURES.length, lv.key === "guides", () => goIn("guides")));
     if (lv.items.length > 1) ctl.append(dropdown({ value: S.homeSort || "edited", options: [{ label: "Sort by: Last edited", value: "edited" }, { label: "Sort by: Name", value: "name" }], label: "Sort", onChange: (v) => ((S.homeSort = v), (homeKey = ""), renderHome()) }));
   }
   ctl.append(segmented([{ label: "Grid", value: "grid" }, { label: "Canvas", value: "canvas" }], view, (v) => (store.set("ws-home-view", v), (homeKey = ""), renderHome()), { label: "Show as" }));
-  const main = lv.key.startsWith("in:") ? h(`<button type="button" class="createbtn sm">${IC.fork}New branch</button>`) : h(`<button type="button" class="createbtn sm">${IC.upload}Import HTML</button>`);
-  main.onclick = lv.key.startsWith("in:") ? () => createBranch(S.homeIn) : openImport;
+  // the level's one main action. In an empty space the page itself holds it, so this one is quiet.
+  const main = lv.key.startsWith("in:") ? h(`<button type="button" class="createbtn sm">${IC.fork}New branch</button>`) : h(`<button type="button" class="${rs.length ? "createbtn" : "dbtn"} sm" aria-haspopup="menu">${IC.plus}New prototype</button>`);
+  main.onclick = lv.key.startsWith("in:") ? () => createBranch(S.homeIn) : () => newMenu(main, { align: "right" });
   ctl.append(main);
 }
 // a hand-drawn line from Atelier's own pen engine, to sit under the greeting
@@ -466,22 +497,12 @@ function renderSteps() {
   $("stepsN").textContent = `${st.count}/${st.total}`;
   $("stepsTxt").textContent = `Next: ${st.next.title}`;
   const go = $("stepsGo");
-  go.textContent = st.next.id === "open" && !roots().length ? "Start with the sample" : st.next.cta;
+  go.textContent = st.next.id === "open" && !roots().length ? "Open the sample" : st.next.cta;
   go.onclick = () => runStep(st.next.id);
   // a step just went by: it says so once
   if (was && was !== $("stepsN").textContent && !matchMedia("(prefers-reduced-motion: reduce)").matches) box.animate([{ transform: "translateX(-50%) scale(1)" }, { transform: "translateX(-50%) scale(1.04)" }, { transform: "translateX(-50%) scale(1)" }], { duration: 320, easing: "ease-out" });
   const btn = $("stepsBtn");
-  btn.onclick = () =>
-    menu(
-      btn,
-      [
-        { head: `First steps · ${st.count} of ${st.total}` },
-        ...st.steps.map((s) => ({ label: s.id === "open" && !roots().length ? "Start with the sample" : s.title, checked: s.done, disabled: s.done, onClick: () => runStep(s.id) })),
-        "-",
-        { label: "Hide first steps", onClick: () => (store.set(STEPS_KEY, { done: stepsState().done, hidden: true }), (homeKey = ""), renderSteps(), renderHome()) },
-      ],
-      { align: "right", up: true, width: 260 }
-    );
+  btn.onclick = () => stepsMenu(btn, st, { align: "right", up: true, width: 260 });
 }
 // The sample: something to open when a space has nothing in it (ui/sample.html, original and synthetic)
 async function addSample() {
@@ -515,33 +536,37 @@ function runStep(id) {
     return setTimeout(() => toast("Nothing to review yet", "A branch can be reviewed once it has changes. Make one, or ask an agent for one.", { label: "Create a branch", fn: () => createBranch(root.id) }), 300);
   }
 }
-// The card under the greeting: the five steps as a path, the next one with its button
-function firstStepsCard(rs) {
+// Under the greeting: how far along and what's next, with the button that does it, in one line
+// (the same line the canvas shows above its tools). The dots open all five and hide them.
+function stepsMenu(anchor, st, opts) {
+  menu(
+    anchor,
+    [
+      { head: `First steps · ${st.count} of ${st.total}` },
+      ...st.steps.map((s) => ({ label: s.id === "open" && !roots().length ? "Open the sample" : s.title, checked: s.done, disabled: s.done, onClick: () => runStep(s.id) })),
+      "-",
+      { label: "Hide first steps", onClick: hideSteps },
+    ],
+    opts,
+  );
+}
+function hideSteps() {
+  store.set(STEPS_KEY, { done: stepsState().done, hidden: true });
+  homeKey = "";
+  renderSteps();
+  renderHome();
+  toast("First steps hidden", "Show first steps in the Atelier menu brings them back", { label: "Show", fn: () => (store.set(STEPS_KEY, { done: stepsState().done, hidden: false }), (homeKey = ""), renderSteps(), renderHome()) });
+}
+function firstStepsCard() {
   if (!stepsOn()) return null;
   const st = firstSteps(stepsState().done);
-  const el = h(`<section class="fsteps" aria-label="First steps"><header><b>First steps</b><span class="n">${st.count} of ${st.total}</span><span class="sp"></span><button type="button" class="ghbtn sm" data-a="hide">Hide</button></header><ol></ol></section>`);
-  const ol = el.querySelector("ol");
-  st.steps.forEach((s, i) => {
-    const li = h(`<li class="${s.done ? "done" : s.next ? "next" : ""}"><span class="ck" aria-hidden="true">${s.done ? IC.check : i + 1}</span><b></b></li>`);
-    li.querySelector("b").textContent = s.title;
-    if (s.done) li.append(h(`<span class="st">Done</span>`));
-    else {
-      // with nothing in the space, opening a prototype means starting with the sample
-      const label = s.id === "open" && !rs.length ? "Start with the sample" : s.cta;
-      const b = h(`<button type="button" class="${s.next ? "createbtn" : "ghbtn"} sm"></button>`);
-      b.textContent = label;
-      b.onclick = () => runStep(s.id);
-      li.append(b);
-    }
-    ol.append(li);
-  });
-  el.querySelector('[data-a="hide"]').onclick = () => {
-    store.set(STEPS_KEY, { done: stepsState().done, hidden: true });
-    homeKey = "";
-    renderSteps();
-    renderHome();
-    toast("First steps hidden", "Show first steps in the Atelier menu brings them back", { label: "Show", fn: () => (store.set(STEPS_KEY, { done: stepsState().done, hidden: false }), (homeKey = ""), renderSteps(), renderHome()) });
-  };
+  const el = h(`<section class="fsteps" aria-label="First steps"><span class="cpn">${st.count}/${st.total}</span><span class="cpt"></span><button type="button" class="dbtn sm" data-a="go"></button><button type="button" class="ib24" data-a="all" aria-haspopup="menu" aria-label="All first steps">${IC.more}</button></section>`);
+  el.querySelector(".cpt").textContent = `Next: ${st.next.title}`;
+  const go = el.querySelector('[data-a="go"]');
+  go.textContent = st.next.cta;
+  go.onclick = () => runStep(st.next.id);
+  const all = el.querySelector('[data-a="all"]');
+  all.onclick = () => stepsMenu(all, st, { align: "right", width: 260 });
   return el;
 }
 function homeGreeting(rs) {
@@ -555,12 +580,10 @@ function homeGreeting(rs) {
       if (branchStatus(f).tone === "ok") (ready++, (first = first || e.id));
     }
   const g = h(`<div class="hgreet"><svg class="pinmark hg-pin" viewBox="0 0 24 24" aria-hidden="true"><path class="pb" d="M12 2.5a9.5 9.5 0 0 1 0 19H2.5V12A9.5 9.5 0 0 1 12 2.5Z"/><g class="eye"><circle class="ew" cx="13.4" cy="10.6" r="3.6"/></g></svg><div class="hg-t"><h1><span></span><svg class="hg-line" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="${SCRIBBLE}"/></svg></h1><p></p></div></div>`);
-  // someone new is welcomed and pointed at the first steps; after that, what's waiting on them
-  const fresh = stepsOn() && !stepsState().done.length;
-  g.querySelector("h1 span").textContent = fresh ? "Welcome to Atelier" : greeting(new Date().getHours());
-  const line = g.querySelector("p");
-  line.textContent = fresh ? welcomeLine(0) : waitingLine({ ready, working, projects: rs.length });
-  if (first && !fresh) {
+  // the time of day and what's waiting on you: one line, the same for someone new
+  g.querySelector("h1 span").textContent = greeting(new Date().getHours());
+  g.querySelector("p").textContent = waitingLine({ ready, working, projects: rs.length });
+  if (first) {
     const go = h(`<button type="button" class="dbtn sm">Take a look${IC.chevr}</button>`);
     go.onclick = () => goIn(first);
     g.querySelector(".hg-t").append(go);
@@ -600,11 +623,12 @@ function homeShell() {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || "");
   const row = (k, icon, label) => `<button type="button" class="pg" data-n="${k}">${icon}<span class="t">${label}</span><span class="m"></span></button>`;
   home.replaceChildren(
-    h(`<aside class="hside" aria-label="Browse"><div class="lhd"><div class="ttl"><b class="hs-name"></b><span class="hs-sub"></span></div><button type="button" class="ib32" data-a="new" aria-label="Import HTML" data-tip="Import HTML">${IC.plus}</button></div><button type="button" class="hsearch" data-a="search">${SEARCH_IC}<span>Search or jump to…</span><kbd>${mac ? "⌘K" : "Ctrl K"}</kbd></button><nav class="pgs hnav" aria-label="Places">${row("home", IC.home, "Home")}${row("guides", IC.agent, "Guides")}${row("activity", IC.version, "Activity")}</nav><div class="hs-sec" data-k="recent"><div class="shd"><span>Recent</span></div><div class="pgs hrecent"></div></div><div class="hs-sec" data-k="projects"><div class="shd"><span>Projects</span><span class="n"></span></div><div class="pgs htree"></div></div></aside>`),
+    h(`<aside class="hside" aria-label="Browse"><div class="lhd"><button type="button" class="ttl hs-space" data-a="space" aria-haspopup="menu"><b class="hs-name"></b><span class="hs-sub"></span></button><button type="button" class="ib32" data-a="new" aria-haspopup="menu" aria-label="New prototype" data-tip="New prototype">${IC.plus}</button></div><button type="button" class="hsearch" data-a="search">${SEARCH_IC}<span>Search or jump to…</span><kbd>${mac ? "⌘K" : "Ctrl K"}</kbd></button><nav class="pgs hnav" aria-label="Places">${row("home", IC.home, "Home")}${row("guides", IC.agent, "Guides")}${row("activity", IC.version, "Activity")}</nav><div class="hs-sec" data-k="recent"><div class="shd"><span>Recent</span></div><div class="pgs hrecent"></div></div><div class="hs-sec" data-k="projects"><div class="shd"><span>Projects</span><span class="n"></span></div><div class="pgs htree"></div></div></aside>`),
     h(`<div class="hmain"><div class="htop"></div><div class="hview" id="homeMain"></div></div>`),
   );
   const side = home.querySelector(".hside");
-  side.querySelector('[data-a="new"]').onclick = openImport;
+  side.querySelector('[data-a="new"]').onclick = (e) => newMenu(e.currentTarget);
+  side.querySelector('[data-a="space"]').onclick = async (e) => (spaceList || (await loadSpaces()), wsMenu(e.currentTarget));
   side.querySelector('[data-a="search"]').onclick = openPal;
   side.querySelector('[data-n="home"]').onclick = () => goIn(null);
   side.querySelector('[data-n="guides"]').onclick = () => goIn("guides");
@@ -660,7 +684,7 @@ function renderSide(rs) {
     kid(IC.board, "Main", "", () => go(e.id));
     for (const b of brs) kid(IC.fork, b.name, branchStatus(branchFacts(b)).tone, () => go(b.id));
   }
-  if (!rs.length) tree.append(h(`<div class="pempty u-p8-16">No projects yet. Import an HTML file to start one.</div>`));
+  side.querySelector('[data-k="projects"]').hidden = !rs.length; // a section shows when it has something in it
 }
 // Each Learn step offers the real thing it describes, on the person's own work: the prototype they
 // edited last, or the newest open branch for review. A step that can't be done here has no button.
@@ -804,17 +828,33 @@ async function openReview(id) {
   }
   const parent = S.envs.get(env.parent);
   const take = {};
-  const md = modal(`<div class="md-h"><div class="tt"><h2>Review and merge</h2><p>${esc(env.name)} into ${esc(pageName(parent))} · ${d.changes.length} change${d.changes.length === 1 ? "" : "s"}${d.conflicts ? ` · ${d.conflicts} conflict${d.conflicts === 1 ? "" : "s"}: ${esc(pageName(parent))} changed the same thing since the branch was made` : ""}</p></div><button type="button" class="ib32" data-a="x" aria-label="Close">${IC.x}</button></div><div class="md-b" id="rvB"></div><div class="rvwhy fld"><label class="lr" for="rvWhy">Why merge this? <span class="u-quiet u-400">· optional, kept in the decision log that agents read</span></label><div class="afld-in"><input id="rvWhy" maxlength="2000" placeholder="The sidebar felt cramped"></div></div><div class="md-f">${d.behind ? `<span class="u-note">${d.behind} change${d.behind === 1 ? "" : "s"} on ${esc(pageName(parent))} stay as they are.</span>` : ""}<span class="sp"></span><button type="button" class="ghbtn" data-a="x2">Cancel</button><button type="button" class="createbtn" data-a="ok" ${d.changes.length ? "" : "disabled"}>Merge into ${esc(pageName(parent))}</button></div>`, { wide: true });
+  const md = modal(`<div class="md-h"><div class="tt"><h2>Review and merge</h2><p>${esc(env.name)} into ${esc(pageName(parent))} · ${d.changes.length} change${d.changes.length === 1 ? "" : "s"}${d.conflicts ? ` · ${d.conflicts} conflict${d.conflicts === 1 ? "" : "s"}: ${esc(pageName(parent))} changed the same thing since the branch was made` : ""}</p></div><button type="button" class="ib32" data-a="x" aria-label="Close">${IC.x}</button></div><div class="md-b" id="rvB"></div><div class="rvwhy fld"><label class="lr" for="rvWhy" title="Kept in the decision log, which agents read before they start">Why merge this? (optional)</label><div class="afld-in"><input id="rvWhy" maxlength="2000" placeholder="The sidebar felt cramped"></div></div><div class="md-f">${d.behind ? `<span class="u-note">${d.behind} change${d.behind === 1 ? "" : "s"} on ${esc(pageName(parent))} stay as they are.</span>` : ""}<span class="sp"></span><button type="button" class="ghbtn" data-a="x2">Cancel</button><button type="button" class="createbtn" data-a="ok" ${d.changes.length ? "" : "disabled"}>Merge into ${esc(pageName(parent))}</button></div>`, { wide: true, onClose: () => pics?.stop() });
   const b = $("rvB");
+  // what you are deciding on, seen: Main as it is, and the branch's version of the same screen
+  let pics = null;
+  const before = firstBoard(parent.id);
+  const after = before && (boardsOf(id).find((x) => (x.screen || "") === (before.screen || "") && (x.file || "") === (before.file || "")) || firstBoard(id));
+  if (d.changes.length && before && after) {
+    pics = boardPics([before, after]);
+    const cmp = h(`<div class="rvcmp"><figure><figcaption></figcaption></figure><figure><figcaption></figcaption></figure></div>`);
+    [pageName(parent), env.name].forEach((name, i) => {
+      const f = cmp.children[i];
+      f.querySelector("figcaption").textContent = name;
+      f.prepend(pics.els[i]);
+    });
+    b.append(cmp);
+  }
   if (!d.changes.length) b.append(h(`<div class="pempty u-p0"><b>Nothing to merge yet</b>This branch is the same as ${esc(pageName(parent))} was when it was made.</div>`));
-  const groups = [["setting", "Settings"], ["style", "Design overrides"], ["file", "Files"]];
+  const groups = [["setting", "Settings"], ["style", "Styles"], ["file", "Files"]];
   for (const [kind, title] of groups) {
     const cs = d.changes.filter((c) => c.kind === kind);
     if (!cs.length) continue;
-    const g = h(`<div class="rvg"><div class="rvh">${title} · ${cs.length}</div></div>`);
+    const g = h(`<div class="rvg"><div class="rvh">${title}</div></div>`);
     for (const c of cs) {
-      const val = kind === "file" ? (c.conflict ? `Changed here and on ${esc(pageName(parent))}` : "Changed on the branch") : `<del>${esc(fmt(c.main, c.key))}</del> → <ins>${esc(fmt(c.branch, c.key))}</ins>`;
-      const r = h(`<div class="rvr${c.conflict ? " conflict" : ""}"><div class="u-col4 u-min0"><span class="k">${esc(c.label)}</span><span class="v">${val}</span></div><span class="ch"></span></div>`);
+      const val = kind === "file" ? (c.conflict ? `Changed here and on ${esc(pageName(parent))}` : "Changed on the branch") : `<del>${esc(plainValue(fmt(c.main, c.key)))}</del> → <ins>${esc(plainValue(fmt(c.branch, c.key)))}</ins>`;
+      // a layer goes by its name here as everywhere; its selector is the tooltip
+      const said = changeName(c);
+      const r = h(`<div class="rvr${c.conflict ? " conflict" : ""}"><div class="u-col4 u-min0"><span class="k" title="${esc(said.tip)}">${esc(said.name)}</span><span class="v">${val}</span></div><span class="ch"></span></div>`);
       if (c.conflict) {
         take[c.key] = "branch";
         const pick = () =>
@@ -822,7 +862,7 @@ async function openReview(id) {
             segmented([{ label: "Keep branch", value: "branch" }, { label: `Keep ${pageName(parent).length > 14 ? "Main" : pageName(parent)}`, value: "main" }], take[c.key], (v) => {
               take[c.key] = v;
               pick();
-            }, { label: `Resolve ${c.label}` }),
+            }, { label: `Resolve ${said.name}` }),
           );
         pick();
       }
@@ -886,7 +926,7 @@ function envMenu({ anchor, env: id }) {
     { label: "Copy folder path", icon: IC.folder, onClick: () => copyText(e.folder || "") },
     { label: "Make an independent copy", icon: IC.copy, onClick: () => duplicateEnv(id) },
     "-",
-    ...(br ? [{ label: e.archived ? "Unarchive branch" : "Archive branch", onClick: () => fire(e.archived ? "unarchive" : "archive", id) }] : [{ label: "Close tab", onClick: () => closeTab(id) }]),
+    ...(br ? [{ label: e.archived ? "Unarchive branch" : "Archive branch", onClick: () => fire(e.archived ? "unarchive" : "archive", id) }] : S.tabs.includes(id) ? [{ label: "Close tab", onClick: () => closeTab(id) }] : []),
     { label: e.linked ? "Remove from Atelier" : `Delete ${name}`, icon: IC.trash, danger: true, onClick: () => remove(id) },
   ], { width: 256 });
 }
@@ -1219,7 +1259,7 @@ function openImport() {
     <div class="fld"><span class="lr">Or paste HTML<span class="hint">A whole document, e.g. an HTML artifact</span></span><textarea class="afld-ta u-code" id="imHtml" placeholder="<!doctype html>…"></textarea></div>
     <div class="fld"><span class="lr">Name<span class="hint">Optional — the page title is used otherwise</span></span><div class="afld-in"><input id="imName" maxlength="120"></div></div>
   </div>
-  <div class="md-f"><button type="button" class="ghbtn" data-a="sample">Start with the sample</button><span class="sp"></span><button type="button" class="ghbtn" data-a="x2">Cancel</button><button type="button" class="createbtn" data-a="ok">Import</button></div>`);
+  <div class="md-f"><button type="button" class="ghbtn" data-a="sample">Open the sample</button><span class="sp"></span><button type="button" class="ghbtn" data-a="x2">Cancel</button><button type="button" class="createbtn" data-a="ok">Import</button></div>`);
   md.querySelector('[data-a="sample"]').onclick = () => (closeModal(), addSample());
   let file = null;
   const drop = $("imDrop");
@@ -1342,12 +1382,14 @@ function setGlass(v) {
   store.set("ws-glass", v);
   document.documentElement.setAttribute("data-glass", v);
 }
-function wsMenu() {
+function wsMenu(anchor = $("wsBtn")) {
   const others = (spaceList || []).filter((x) => !x.current && !x.missing).slice(0, 6);
-  menu($("wsBtn"), [
+  // two spaces with one name are told apart by their folder
+  const where = (x) => (others.some((o) => o !== x && o.name === x.name) || x.name === S.ws.name ? String(x.path || "").split(/[\\/]/).filter(Boolean).pop() || "" : "");
+  menu(anchor, [
     { head: "Spaces" },
     { label: S.ws.name, checked: true, onClick: () => go("home") },
-    ...others.map((x) => ({ label: x.name, checked: false, onClick: () => switchSpace(x.path) })),
+    ...others.map((x) => ({ label: x.name, kbd: where(x), checked: false, onClick: () => switchSpace(x.path) })),
     ...(S.ws.spaces ? [{ label: "Connect a folder…", icon: IC.folder, onClick: openSpaces }, { label: "Look for new prototypes", icon: IC.restore, onClick: findPrototypes }] : []),
     "-",
     { label: "Import HTML", icon: IC.upload, onClick: openImport },

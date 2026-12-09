@@ -73,6 +73,38 @@ export function saidBy(pieces = []) {
   return all.length > 28 && parts.length > 1 && parts[0].length >= 3 ? parts[0] : all;
 }
 
+// A layer named from its selector alone, for places that have no element to read (a branch's
+// changes, a request's target): the last part of the selector is the layer ("#hmGrid" → Grid,
+// ".shell .crumb" → Breadcrumb, "button.primary" → Button).
+export function nameFromSelector(selector) {
+  const last = String(selector || "").trim().split(/\s*[>+~]\s*|\s+/).filter(Boolean).pop() || "";
+  const bare = last.replace(/::?[\w-]+(\([^)]*\))?/g, "").replace(/\[[^\]]*\]/g, "");
+  const tag = /^[a-zA-Z][\w-]*/.exec(bare)?.[0] || "div";
+  const id = /#([\w-]+)/.exec(bare)?.[1] || "";
+  const classes = [...bare.matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
+  return plainName({ tag, id, classes });
+}
+// A CSS property as a word or two ("background-color" → Background colour), and a value without
+// the parts that are about the stylesheet, not the design (!important).
+export const propWords = (prop) => {
+  const s = String(prop || "").replace(/^--/, "").replace(/-/g, " ").replace(/\bcolor\b/g, "colour").trim();
+  return s ? s[0].toUpperCase() + s.slice(1) : "";
+};
+export const plainValue = (v) => String(v ?? "").replace(/\s*!important\b/gi, "").trim();
+
+// One of a branch's changes, as a person reads it in the review: the layer by its name and the
+// property in words. c: { kind, key, label } from the server (a style's key is "selector|property",
+// a text edit's is "text:selector"). → { name, tip }: tip is the selector, for a tooltip.
+export function changeName(c = {}) {
+  const key = String(c.key || "");
+  if (c.kind === "style" && key.includes("|")) {
+    const cut = key.lastIndexOf("|");
+    return { name: `${nameFromSelector(key.slice(0, cut))} · ${propWords(key.slice(cut + 1))}`, tip: key.slice(0, cut) };
+  }
+  if (c.kind === "setting" && key.startsWith("text:")) return { name: `Text of ${nameFromSelector(key.slice(5))}`, tip: key.slice(5) };
+  return { name: String(c.label || key), tip: "" };
+}
+
 // the facts plainName needs, read off an element (in the prototype's own document)
 export function nameOf(el) {
   if (!el || el.nodeType !== 1) return "Layer";

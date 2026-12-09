@@ -18,6 +18,16 @@ export function branchCounts({ changes = 0, comments = 0 } = {}) {
   return [n(changes, "change", "changes"), n(comments, "comment", "comments")].filter(Boolean).join(" · ");
 }
 
+// The one line of facts under a card's name on Home, as a file browser gives it: what there is
+// (never a zero), then when. A branch says who started it and how much it changed; a project and
+// Main say how big they are and when they were last edited.
+// kind: "project" | "main" | "branch". when: already worded ("2 h ago", "19 Nov").
+export function cardLine({ kind = "project", screens = 0, branches = 0, changes = 0, comments = 0, by = "", when = "" } = {}) {
+  const n = (k, one, many) => (k ? `${k} ${k === 1 ? one : many}` : "");
+  if (kind === "branch") return [by, when, n(changes, "change", "changes"), n(comments, "comment", "comments")].filter(Boolean).join(" · ");
+  return [n(screens, "screen", "screens"), kind === "project" ? n(branches, "branch", "branches") : n(comments, "comment", "comments"), when ? `Edited ${when}` : ""].filter(Boolean).join(" · ");
+}
+
 // The home's greeting, by the hour of the day (0–23)
 export const greeting = (hour) => (hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening");
 

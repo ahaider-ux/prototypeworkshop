@@ -7,7 +7,7 @@
 
 import { S, on, fire, boardsOf, itemsOf, isBranch, rootOf, familyOf, pageEnv, protoId, pageItems, pageOf, nearestBoard, screenName, plural, pageName, folderLabel, branchesOf, factsOf } from "./state.js";
 import { branchStatus, branchesLine, versionRequests } from "./boardfacts.js";
-import { nameOf } from "./names.js";
+import { nameOf, nameFromSelector } from "./names.js";
 import { $, h, esc, api, toast, IC, dropdown, segmented, copyText, timeAgo, clamp, skeleton } from "./lib.js";
 import { isUnread, isFigma, embedLabel, addFrame, rt, selectBoard, selectEl, selectItem, setHover, focusItem, refreshSelInfo, markDirty, placeScreen, editNote, sync, reloadBoard, isVisible, fit, docOf, winOf, flowOf, parseTranslate, exactSel, removeEl, selIds, toggleSel, alignSel, distributeSel, duplicateSel, removeItems } from "./canvas.js";
 import { PENS, INKS, SIZES as INK_SIZES } from "./ink.js";
@@ -1638,7 +1638,8 @@ function turnView(t, agentName) {
   const ws = S.ws;
   const w = h(`<div class="u-col"></div>`);
   w.append(h(`<div class="amsg">${esc(t.prompt)}</div>`));
-  if (t.selection?.label) w.append(h(`<div class="actx" title="${esc(t.selection.selector || "")}">${esc(t.selection.label)}</div>`));
+  // what the request pointed at, by its name; the selector the agent was given is the tooltip
+  if (t.selection?.label) w.append(h(`<div class="actx" title="${esc(t.selection.selector || t.selection.label)}">${esc(nameFromSelector(t.selection.selector || t.selection.label))}</div>`));
   const [lab, cls] = STATUS[t.status] || [t.status.toUpperCase(), ""];
   const who = t.claimedBy || (t.runner === "auto" ? ws.agent?.name : null) || agentName;
   const waiting = t.status === "queued" && !ws.agent && !(ws.harnesses || []).length;

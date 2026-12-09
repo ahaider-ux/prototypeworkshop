@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STEPS, firstSteps, stepDone, welcomeLine } from "../ui/firststeps.js";
+import { STEPS, firstSteps, stepDone } from "../ui/firststeps.js";
 
 // A new person's first steps are the studio loop, once: open, branch, connect, ask, merge. Each has
 // something to do (a button label), and the next one is the first not done yet.
@@ -46,7 +46,8 @@ test("first steps: a step done is told once, with the next one", () => {
   assert.equal(last.note.next, null);
 });
 
-test("first steps: the welcome line counts what's done", () => {
-  assert.match(welcomeLine(0), /^A studio for your prototype\./);
-  assert.equal(welcomeLine(2), "2 of 5 first steps done.");
+// A step's button says what it does on its own: next to "Next: Open a prototype", "Open it" and
+// "Ask" said nothing, and in the menu of all five there is no sentence beside them at all.
+test("first steps: every button is a verb and what it acts on", () => {
+  for (const s of STEPS) assert.match(s.cta, /^[A-Z][a-z]+ (a|an|your) [a-z]/, `${s.id}: "${s.cta}"`);
 });

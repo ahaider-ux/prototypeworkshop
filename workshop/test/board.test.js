@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { branchStatus, branchCounts, greeting, waitingLine, studyRows, branchesLine, versionRequests } from "../ui/boardfacts.js";
+import { branchStatus, branchCounts, cardLine, greeting, waitingLine, studyRows, branchesLine, versionRequests } from "../ui/boardfacts.js";
 
 // What a branch's card says, in the order that matters to someone deciding what to look at next.
 test("board: a branch's status puts what needs you first", () => {
@@ -77,4 +77,16 @@ test("board: asking for several versions makes one request each, told apart", ()
   const long = versionRequests("Make the project cards much easier to scan at a glance\nand keep the tags", 2);
   assert.deepEqual(long.map((r) => r.name), ["Make the project cards much · 1", "Make the project cards much · 2"]);
   assert.equal(versionRequests("a".repeat(80), 2)[0].name, `${"a".repeat(28)} · 1`);
+});
+
+// A card on Home says one line under its name, the way a file browser does: what there is (never a
+// zero), then when. It was a table of three or four labelled rows per card.
+test("home: a card's facts are one line, without zeros", () => {
+  assert.equal(cardLine({ kind: "project", screens: 3, branches: 2, when: "19 Nov" }), "3 screens · 2 branches · Edited 19 Nov");
+  assert.equal(cardLine({ kind: "project", screens: 1, branches: 0, when: "2 h ago" }), "1 screen · Edited 2 h ago");
+  assert.equal(cardLine({ kind: "main", screens: 3, comments: 0, when: "just now" }), "3 screens · Edited just now");
+  assert.equal(cardLine({ kind: "main", screens: 3, comments: 2 }), "3 screens · 2 comments");
+  assert.equal(cardLine({ kind: "branch", by: "You", when: "19 Nov", changes: 1, comments: 1 }), "You · 19 Nov · 1 change · 1 comment");
+  assert.equal(cardLine({ kind: "branch", by: "Claude Code", when: "5 min ago" }), "Claude Code · 5 min ago");
+  assert.equal(cardLine({}), "");
 });

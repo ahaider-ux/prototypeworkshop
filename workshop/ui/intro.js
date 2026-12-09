@@ -21,7 +21,7 @@
 //   4.5–5.8 s  the pin alone (it blinks), rises while "atelıer" types, then drops onto the i
 //   → hold (one more blink); the pin fades as the word flies into the header, and the header's
 //     own pin appears once the word is in place
-// Skips on a click or Esc. Shown once per browser; replay from the Atelier menu or /?intro.
+// Skips on a click, Esc or its Skip button (a way out you can see, not only one you know). Shown once per browser; replay from the Atelier menu or /?intro.
 // Reduced motion: the final lockup only.
 
 import { h, IC, holdPages, releasePages } from "./lib.js";
@@ -170,7 +170,7 @@ export function playIntro({ force = false } = {}) {
     localStorage.setItem(KEY, "1");
   } catch {}
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const root = h(`<div class="intro${still ? " still" : ""}" role="dialog" aria-label="Welcome to Atelier. Click or press Escape to continue."><div class="istage"><div class="icol"></div><div class="itile">${CORNERS}<div class="iopen"></div><div class="ibrand">${PIN_MARK}</div></div><div class="ilock" aria-hidden="true"><span class="lt">a</span><span class="lt">t</span><span class="lt">e</span><span class="lt">l</span><span class="lt li">ı</span><span class="lt">e</span><span class="lt">r</span><span class="lcar"></span><span class="iund">${inkSvg("under")}</span></div><div class="imk">${CORNERS}${PIN_MARK}</div></div></div>`);
+  const root = h(`<div class="intro${still ? " still" : ""}" role="dialog" aria-label="Welcome to Atelier. Click or press Escape to continue."><div class="istage"><div class="icol"></div><div class="itile">${CORNERS}<div class="iopen"></div><div class="ibrand">${PIN_MARK}</div></div><div class="ilock" aria-hidden="true"><span class="lt">a</span><span class="lt">t</span><span class="lt">e</span><span class="lt">l</span><span class="lt li">ı</span><span class="lt">e</span><span class="lt">r</span><span class="lcar"></span><span class="iund">${inkSvg("under")}</span></div><div class="imk">${CORNERS}${PIN_MARK}</div></div><button type="button" class="ghbtn sm iskip">Skip intro</button></div>`);
   document.body.append(root);
   reveal(); // the intro covers the app now
   holdPages(); // and the prototype pages behind it wait until it's over, so it plays smooth

@@ -4,11 +4,11 @@
 //
 // Each step is something real to do on the person's own work; `cta` is what its button says.
 export const STEPS = [
-  { id: "open", title: "Open a prototype", text: "Its screens become frames on a canvas, each the real page.", cta: "Open it" },
+  { id: "open", title: "Open a prototype", text: "Its screens become frames on a canvas, each the real page.", cta: "Open a prototype" },
   { id: "branch", title: "Try an idea on a branch", text: "Change anything there. Main stays as it is until you merge.", cta: "Create a branch" },
-  { id: "connect", title: "Connect your AI tool", text: "Claude Code or another agent works on the same files, on branches.", cta: "Connect" },
-  { id: "ask", title: "Ask an agent for a change", text: "Point at a frame or a layer and say what you want.", cta: "Ask" },
-  { id: "merge", title: "Review and merge", text: "See each change against Main and keep what works.", cta: "Review" },
+  { id: "connect", title: "Connect your AI tool", text: "Claude Code or another agent works on the same files, on branches.", cta: "Connect a tool" },
+  { id: "ask", title: "Ask an agent for a change", text: "Point at a frame or a layer and say what you want.", cta: "Ask an agent" },
+  { id: "merge", title: "Review and merge", text: "See each change against Main and keep what works.", cta: "Review a branch" },
 ];
 const IDS = STEPS.map((s) => s.id);
 const clean = (done) => IDS.filter((id) => (Array.isArray(done) ? done : []).includes(id));
@@ -36,6 +36,3 @@ export function stepDone(done, id) {
       : { title: `${step.title}: done · ${st.count} of ${st.total}`, text: `Next: ${st.next.title}`, next: st.next },
   };
 }
-
-// The line under the welcome, before anything is done and after
-export const welcomeLine = (count, total = STEPS.length) => (count ? `${count} of ${total} first steps done.` : "A studio for your prototype. Five first steps take you through the whole loop.");

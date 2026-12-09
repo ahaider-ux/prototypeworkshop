@@ -329,24 +329,110 @@ test("ui: the home is an app shell: a sidebar that stays, files as tabs", () => 
   assert.ok(!/\.pv-tag\.agent\{[^}]*--i-orange/.test(css), "agents are ink, as in the app");
 });
 
-// The bar over the home's view says where you are and offers what a working app offers: filters
-// with counts, a sort, grid or canvas, and the one main action for the level. The grid's cards carry
-// rows of facts, not just a picture.
-test("ui: the home has a bar with filters, sort and views, and cards with facts", () => {
+// The bar over the home's view says where you are and offers what a file browser offers: filters
+// with counts (inside a project), a sort, grid or canvas, and the one main action for the level.
+// The grid holds the level's own things and nothing else. It used to hold dashed "Add a prototype",
+// "Connect a folder" and "Connect your AI tool" tiles among the files, a Projects | Guides switch
+// that repeated the sidebar, a table of facts on every card and an inverse card for each project.
+test("ui: the home is a file browser: files in the grid, one New button, a menu on every card", () => {
   const app = read("app.js");
-  const top = app.slice(app.indexOf("function renderHomeTop"), app.indexOf("// The home's shell"));
+  const top = app.slice(app.indexOf("function renderHomeTop"), app.indexOf("// a hand-drawn line from Atelier's own pen engine"));
   assert.match(top, /class="hcrumb"/);
-  assert.match(top, /for \(const \[k, label, test\] of FILTERS\) tab\(label, lv\.items\.filter\(test\)\.length,/, "filters show their counts");
-  assert.match(top, /tab\("Projects", rs\.length,[^\n]*tab\("Guides", FEATURES\.length,/);
+  assert.ok(!top.includes("htabs2"), "the bar is where you are, how to see it and the action: it fits at 1024 wide");
+  assert.ok(!/tab\("Guides"|tab\("Projects"/.test(top), "Guides is a place in the sidebar, not a second switch in the bar");
   assert.match(top, /dropdown\(\{ value: S\.homeSort \|\| "edited", options: \[\{ label: "Sort by: Last edited"/);
   assert.match(top, /segmented\(\[\{ label: "Grid", value: "grid" \}, \{ label: "Canvas", value: "canvas" \}\]/);
-  assert.match(top, /New branch<\/button>`\) : h\(`<button type="button" class="createbtn sm">\$\{IC\.upload\}Import HTML/, "the main action fits the level");
+  assert.match(top, /\$\{IC\.fork\}New branch<\/button>`\) : h\(`<button type="button" class="\$\{rs\.length \? "createbtn" : "dbtn"\} sm" aria-haspopup="menu">\$\{IC\.plus\}New prototype<\/button>`\)/, "the main action fits the level, and is quiet where the empty page holds it");
+  assert.match(top, /\(\) => newMenu\(main, \{ align: "right" \}\)/);
+  const nm = app.slice(app.indexOf("function newMenu"), app.indexOf("// The bar over the home's main area"));
+  for (const way of ['label: "Import HTML"', 'label: "Connect a folder"', 'label: "Open the sample"']) assert.ok(nm.includes(way), `New offers: ${way}`);
   assert.match(app, /const homeView = \(\) => \(store\.get\("ws-home-view", "grid"\) === "canvas" \? "canvas" : "grid"\);/, "the grid is the default");
+  // the grid: only guides are extra cards, and only on their own page
+  const grid = app.slice(app.indexOf("function renderHomeGrid"), app.indexOf("function emptySpace"));
+  assert.match(grid, /const guides = lv\.key === "guides" \? lv\.actions : \[\];/);
+  assert.match(grid, /more: \(it, anchor\) => envMenu\(\{ anchor, env: it\.id \}\)/, "a card's menu is the one a branch has everywhere");
+  assert.match(grid, /\} else empty = emptySpace\(\);/, "an empty space says so itself");
+  assert.match(grid, /if \(inProject && lv\.items\.length > 1\) \{\n\s*const tabs = h\(`<div class="htabs2" role="tablist" aria-label="Show"><\/div>`\);/, "a project's filters sit under its title, over what they filter");
+  assert.match(grid, /b\.querySelector\("\.tct"\)\.textContent = String\(lv\.items\.filter\(test\)\.length\);/, "each with its count");
   const level = app.slice(app.indexOf("function homeLevelOf"), app.indexOf("function renderHomeCanvas"));
-  assert.match(level, /rows: \[\["Started by", b\.author \|\| "Someone"\], \["Started",[^\n]*\["Changes", String\(f\.changes\)\], \["Comments", String\(f\.comments\)\]\]/);
+  assert.equal((level.match(/line: cardLine\(\{ kind: "(main|branch|project)"/g) || []).length, 3, "every card has its one line");
+  assert.ok(!/rows: \[\[/.test(level), "no table of facts");
   const browse = read("browse.js");
-  assert.match(browse, /class="brow"><span class="k"><\/span><span class="v"><\/span>/);
+  assert.match(browse, /<div class="bcard"><button type="button" class="bopen">/, "the face opens it");
+  assert.match(browse, /class="ib24 bmore" aria-haspopup="menu">/, "More is a button of its own");
+  assert.match(browse, /c\.oncontextmenu = \(e\) => \(e\.preventDefault\(\), more\(it, btn\)\);/, "and a right-click");
+  assert.match(browse, /c\.querySelector\("\.bmeta"\)\.textContent = it\.line \|\| "";/);
   assert.match(browse, /c\.querySelector\("\.bhd b"\)\.textContent = a\.title;/, "a guide's title, not a <b> inside its picture");
+  assert.ok(!/class="bcard \$\{/.test(browse) && !/"new"/.test(browse), "no placeholder tiles");
+  const css = read("app.css");
+  assert.ok(!/\.bcard\.main|\.bcard\.new|\.brow\b/.test(css), "no inverse card, dashed tile or fact rows left in the styles");
+  assert.match(css, /\.bcard:hover \.bmore,\.bmore:focus-visible,\.bmore\[aria-expanded="true"\]\{opacity:1\}/, "More shows on hover, on focus and while open");
+  assert.match(css, /@media \(hover:none\)\{\.bmore\{opacity:1\}\}/, "and always where there is no hover");
+  // a card's menu doesn't offer to close a tab that isn't open
+  assert.match(app, /S\.tabs\.includes\(id\) \? \[\{ label: "Close tab"/);
+});
+
+// A space with nothing in it is its own first step. It showed a greeting, a five-step card, three
+// dashed tiles, a filled Import in the bar and a filled Connect in the header: six ways to start.
+// Now: what goes here, one filled button (the sample), and bringing your own beside it.
+test("ui: an empty space has one way in", () => {
+  const app = read("app.js");
+  const em = app.slice(app.indexOf("function emptySpace"), app.indexOf("function newMenu"));
+  assert.match(em, /<h1>No prototypes yet<\/h1><p>A prototype is an HTML file or a folder of them\./, "what's empty, and what goes here");
+  assert.equal((em.match(/class="createbtn"/g) || []).length, 1, "one filled button");
+  assert.match(em, /class="createbtn" data-a="sample">\$\{IC\.play\}Open the sample</);
+  assert.match(em, /\[data-a="sample"\]'\)\.onclick = addSample;/);
+  assert.match(em, /\[data-a="import"\]'\)\.onclick = openImport;/);
+  const grid = app.slice(app.indexOf("function renderHomeGrid"), app.indexOf("function emptySpace"));
+  assert.match(grid, /if \(rs\.length\) \{\n\s*head\.append\(homeGreeting\(rs\)\);\n\s*const fs = firstStepsCard\(rs\);\n\s*if \(fs\) head\.append\(fs\);\n\s*\} else empty = emptySpace\(\);/, "no greeting or steps over an empty space");
+  assert.ok(!app.includes("Start with the sample"), "one name for it: Open the sample");
+  const side = app.slice(app.indexOf("function renderSide"), app.indexOf("// Each Learn step offers"));
+  assert.match(side, /\[data-k="projects"\]'\)\.hidden = !rs\.length;/, "the sidebar has no empty Projects section");
+});
+
+// The sidebar's top is the space: its name opens the switcher (it was a label, and the switcher was
+// only behind the logo), and + is the same New menu as the bar's.
+test("ui: the sidebar's space name is the switcher", () => {
+  const app = read("app.js");
+  const shell = app.slice(app.indexOf("function homeShell()"), app.indexOf("const homeMain"));
+  assert.match(shell, /<button type="button" class="ttl hs-space" data-a="space" aria-haspopup="menu">/);
+  assert.match(shell, /\[data-a="space"\]'\)\.onclick = async \(e\) => \(spaceList \|\| \(await loadSpaces\(\)\), wsMenu\(e\.currentTarget\)\);/);
+  assert.match(shell, /\[data-a="new"\]'\)\.onclick = \(e\) => newMenu\(e\.currentTarget\);/);
+  assert.match(app, /function wsMenu\(anchor = \$\("wsBtn"\)\) \{/);
+  assert.match(app, /kbd: where\(x\), checked: false, onClick: \(\) => switchSpace\(x\.path\)/, "two spaces with one name say where they are");
+});
+
+// Reviewing a branch shows what you are deciding on: Main and the branch's version of the same
+// screen, side by side, then the changes by name. It was a list of selectors and CSS values.
+test("ui: the review shows before and after, and names what changed", () => {
+  const app = read("app.js");
+  const rv = app.slice(app.indexOf("async function openReview"), app.indexOf("async function updateFromMain"));
+  assert.match(rv, /pics = boardPics\(\[before, after\]\);/);
+  assert.match(rv, /<div class="rvcmp"><figure><figcaption><\/figcaption><\/figure><figure><figcaption><\/figcaption><\/figure><\/div>/);
+  assert.match(rv, /\[pageName\(parent\), env\.name\]\.forEach\(/, "Main on the left, the branch on the right");
+  assert.match(rv, /onClose: \(\) => pics\?\.stop\(\)/, "the pictures stop listening when the dialog closes");
+  assert.match(rv, /const said = changeName\(c\);/);
+  assert.match(rv, /<span class="k" title="\$\{esc\(said\.tip\)\}">\$\{esc\(said\.name\)\}<\/span>/, "the selector is the tooltip");
+  assert.match(rv, /plainValue\(fmt\(c\.branch, c\.key\)\)/);
+  assert.ok(!rv.includes("Design overrides") && !rv.includes("esc(c.label)"), "no stylesheet words");
+  assert.ok(!rv.includes("kept in the decision log that agents read</span>"), "no helper sentence beside the label");
+  const browse = read("browse.js");
+  assert.match(browse, /if \(jobs\.length\) G\.also\(jobs\);/, "asked for beside the canvas's own list, not in place of it");
+  assert.match(read("gfx.js"), /export function also\(jobs\) \{/);
+});
+
+// A request in the Agent tab said what it pointed at as "div.crumb". Layers have names everywhere
+// a person reads them; the selector the agent was given is the tooltip.
+test("ui: a request names the layer it pointed at", () => {
+  const panels = read("panels.js");
+  assert.match(panels, /class="actx" title="\$\{esc\(t\.selection\.selector \|\| t\.selection\.label\)\}">\$\{esc\(nameFromSelector\(t\.selection\.selector \|\| t\.selection\.label\)\)\}</);
+  assert.ok(!/class="actx"[^`]*>\$\{esc\(t\.selection\.label\)\}/.test(panels), "not the selector as a name");
+});
+
+// The intro can be left: a click anywhere or Esc always did it, but nothing on screen said so.
+test("ui: the intro has a Skip you can see", () => {
+  assert.match(read("intro.js"), /<button type="button" class="ghbtn sm iskip">Skip intro<\/button>/);
+  assert.match(read("app.css"), /\.intro\.land \.iskip,\.intro\.still \.iskip\{display:none\}/, "gone once it's landing, and from the still");
 });
 
 // The Home tab was class "tab home", and ".home" is the home page itself: the tab took the page's
@@ -437,12 +523,14 @@ test("ui: no handwritten font anywhere in the app", () => {
   assert.ok(!/class="hand"/.test(read("app.js")));
 });
 
-// Connecting an AI tool is the header's one call to action (the ink pill) until a tool is connected;
-// then it's a quiet status pill.
-test("ui: the header asks you to connect your AI tool with a real button", () => {
-  assert.match(read("index.html"), /class="createbtn sm agst cta" id="agentBtn"/);
-  assert.match(read("app.js"), /\$\("agentBtn"\)\.className = on \? "dbtn sm agst" : "createbtn sm agst cta"/);
+// Connecting an AI tool is in the header until a tool is connected, then a status. It is a raised
+// button, never the filled one: the filled button on a screen is the level's own action (New
+// prototype, New branch, the sample), and two of them side by side read as two main actions.
+test("ui: the header's connect button is a quiet one", () => {
+  assert.match(read("index.html"), /class="dbtn sm agst cta" id="agentBtn"/);
+  assert.match(read("app.js"), /\$\("agentBtn"\)\.className = on \? "dbtn sm agst" : "dbtn sm agst cta";/);
 });
+
 
 // Home is a canvas in levels you go into. The space: a block per project, and Guides, each drawn as
 // a stack because there's a level inside. Inside a project: Main, each open branch (where it stands,
@@ -713,16 +801,18 @@ test("ui: first steps take a new person from first open to merged", () => {
   assert.match(app, /if \(d\?\.created\) markStep\("ask"\);/);
   assert.match(app, /markStep\("merge", \{ quiet: true \}\);/);
   assert.match(app, /if \(on\) markStep\("connect", \{ quiet: !document\.querySelector\("#modal\.open"\) \}\);/);
-  // Home: the welcome and the card, for someone who has done nothing yet
+  // Home: one line under the greeting (how far, what's next, its button), and all five behind the dots
   const greet = app.slice(app.indexOf("function homeGreeting"), app.indexOf("function homeGreeting") + 1800);
-  assert.match(greet, /const fresh = stepsOn\(\) && !stepsState\(\)\.done\.length;/);
-  assert.match(greet, /fresh \? "Welcome to Atelier" : greeting\(/);
+  assert.ok(!/Welcome to Atelier|welcomeLine/.test(greet), "the greeting is the greeting: no welcome paragraph over the work");
   assert.match(app, /const fs = firstStepsCard\(rs\);\n\s*if \(fs\) head\.append\(fs\);/);
   const card = app.slice(app.indexOf("function firstStepsCard"), app.indexOf("function homeGreeting"));
-  assert.match(card, /b\.onclick = \(\) => runStep\(s\.id\);/, "every step that isn't done has something to press");
-  assert.match(card, /s\.id === "open" && !rs\.length \? "Start with the sample" : s\.cta/);
+  assert.match(card, /<section class="fsteps" aria-label="First steps"><span class="cpn">\$\{st\.count\}\/\$\{st\.total\}<\/span><span class="cpt"><\/span><button type="button" class="dbtn sm" data-a="go"><\/button>/, "the same line the canvas shows");
+  assert.match(card, /go\.onclick = \(\) => runStep\(st\.next\.id\);/);
+  const all = app.slice(app.indexOf("function stepsMenu"), app.indexOf("function hideSteps"));
+  assert.match(all, /onClick: \(\) => runStep\(s\.id\)/, "every step that isn't done has something to press");
+  assert.match(all, /\{ label: "Hide first steps", onClick: hideSteps \}/);
   // every step's action goes somewhere real, and with nothing in the space it starts with the sample
-  const run = app.slice(app.indexOf("function runStep"), app.indexOf("function firstStepsCard"));
+  const run = app.slice(app.indexOf("function runStep"), app.indexOf("function stepsMenu"));
   assert.match(run, /if \(!root\) return addSample\(\);/);
   for (const id of ["connect", "open", "branch", "ask", "merge"]) assert.ok(run.includes(`id === "${id}"`), `${id} has an action`);
   assert.match(run, /Nothing to review yet/, "review with nothing ready says why and what to do");
@@ -748,9 +838,8 @@ test("ui: first steps take a new person from first open to merged", () => {
 test("ui: Home's cards don't pick up another thing's class", () => {
   const css = read("app.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const browse = read("browse.js");
-  assert.match(browse, /class="bcard \$\{a\.art \? "bguide" : "new"\}">/);
-  assert.match(browse, /class="bcard\$\{it\.cls === "hproj" \? " main" : ""\}">/);
-  const given = ["bguide", "new", "main"];
+  assert.match(browse, /class="bcard bguide">/);
+  const given = ["bguide"];
   for (const c of given) {
     // a rule for the bare class (not .bcard.x, not .card.x): it would style the card too
     const bare = [...css.matchAll(/(^|[},])\s*\.([\w-]+)(?=[\s{,:])/gm)].some((m) => m[2] === c);
@@ -769,7 +858,7 @@ test("ui: every button has a shape, every control a name, every section a card",
   assert.match(css, /\.ghbtn\{box-shadow:inset 0 0 0 1px var\(--border-default\)\}/);
   // one main action per region: the header's, the banner's, the canvas bar's. Share is secondary.
   assert.match(html, /<button type="button" class="dbtn sm" id="shareBtn">Share<\/button>/);
-  assert.equal((html.match(/class="createbtn[^"]*"/g) || []).length, 1, "the page ships one filled button: the header's Connect");
+  assert.equal((html.match(/class="createbtn[^"]*"/g) || []).length, 0, "the page ships no filled button: each level's main action is built where it is used");
   // the right panel: a top card and one card per section, on the canvas
   assert.match(html, /<div class="rtop"><div class="rhd">/);
   assert.match(css, /\.rp\{background:none;[^}]*box-shadow:none;/);

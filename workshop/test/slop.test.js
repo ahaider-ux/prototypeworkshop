@@ -89,7 +89,7 @@ test("slop: no class is styled that nothing uses, and no part of a look is fixed
 test("slop: text is ink, and only round things are round", () => {
   // colour as text: nothing but the canvas's own marks (arrows, the intro's art, an open thread's tick)
   const coloured = rules.filter((r) => /(^|;)\s*color:\s*var\(--text-(accent|success)\)/.test(r.body)).map((r) => r.sel.replace(/\s+/g, " "));
-  const allowed = /^(\.wires|\.ip\b|\.pv\b|\.cpop \.phd|\.srow \.tct|\.fsteps li\.done \.ck)/;
+  const allowed = /^(\.wires|\.ip\b|\.pv\b|\.cpop \.phd|\.srow \.tct)/;
   assert.deepEqual(coloured.filter((sel) => !sel.split(",").every((x) => allowed.test(x.trim()))), [], "text in a colour");
   assert.match(css, /\.tagro\.info::before,\.tagro\.ok::before,\.tagro\.warn::before,\.tagro\.err::before\{content:"";width:6px;height:6px;/, "a status's colour is a light beside the word");
   // pills: a full round is for dots, avatars, counts, switches, knobs and the round send button

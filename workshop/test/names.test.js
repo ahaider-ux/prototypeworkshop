@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { plainName, saidBy } from "../ui/names.js";
+import { plainName, saidBy, nameFromSelector, propWords, plainValue, changeName } from "../ui/names.js";
 
 // A layer is called what a designer would call it, not its selector.
 test("names: what the page calls it comes first", () => {
@@ -68,4 +68,23 @@ test("names: a control made of several pieces of text is read piece by piece", (
   assert.equal(saidBy(["A sentence that is long enough to be clipped on its own"]), "A sentence that is long enough to be clipped on its own");
   assert.equal(saidBy(["OK", "a much longer explanation of what this button will do"]), "OK a much longer explanation of what this button will do");
   assert.equal(saidBy(), "");
+});
+
+// The review listed a branch's changes as "#hmGrid · gap" and "none → 32px !important": the
+// stylesheet's words. A change names the layer and the property as people say them, with the
+// selector kept for a tooltip.
+test("names: a branch's change is said in words, not as a selector", () => {
+  assert.equal(nameFromSelector("#hmGrid"), "Grid");
+  assert.equal(nameFromSelector("div.crumb"), "Breadcrumb");
+  assert.equal(nameFromSelector(".shell > .hm-card"), "Card");
+  assert.equal(nameFromSelector("button.primary:hover"), "Button");
+  assert.equal(nameFromSelector(""), "Group");
+  assert.equal(propWords("gap"), "Gap");
+  assert.equal(propWords("background-color"), "Background colour");
+  assert.equal(plainValue("32px !important"), "32px");
+  assert.equal(plainValue(null), "");
+  assert.deepEqual(changeName({ kind: "style", key: "#hmGrid|gap", label: "#hmGrid · gap" }), { name: "Grid · Gap", tip: "#hmGrid" });
+  assert.deepEqual(changeName({ kind: "setting", key: "text:.hero h1", label: "Text of .hero h1" }), { name: "Text of Heading", tip: ".hero h1" });
+  assert.deepEqual(changeName({ kind: "setting", key: "theme", label: "Theme" }), { name: "Theme", tip: "" });
+  assert.deepEqual(changeName({ kind: "file", key: "index.html", label: "index.html" }), { name: "index.html", tip: "" });
 });

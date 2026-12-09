@@ -188,6 +188,13 @@ export function want(jobs) {
   QUEUE = jobs.filter((j) => !CACHE.has(j.key) && !RUNNING.has(j.key) && !(performance.now() - (FAILED.get(j.key) || -1e9) < 30000));
   pump();
 }
+// A few more, ahead of what's queued and without dropping it: a dialog's pictures, while the
+// canvas keeps its own list.
+export function also(jobs) {
+  const keys = new Set(jobs.map((j) => j.key));
+  QUEUE = [...jobs.filter((j) => !CACHE.has(j.key) && !RUNNING.has(j.key)), ...QUEUE.filter((j) => !keys.has(j.key))];
+  pump();
+}
 function pump() {
   while (RUNNING.size < POOL && QUEUE.length) {
     const j = QUEUE.shift();

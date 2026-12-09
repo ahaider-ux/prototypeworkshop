@@ -109,17 +109,26 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   open, as tabs. The home's sidebar stays (`homeShell`, `renderSide`: the editor's floating panel,
   so home and editor read as one app): search (opens the command palette, ⌘K), Home, Guides,
   Activity, what you opened last, and every project with Main and its branches one click away, each
-  branch with a dot for where it stands. A bar over the view (`renderHomeTop`) says where you are
-  (a breadcrumb, which is also the way back up) and holds filter tabs with counts, a sort, Grid or
-  Canvas, and the one main action for the level (Import HTML; New branch inside a project). Grid is
-  the default (`ui/browse.js`): cards with a picture, a name with where it stands, and rows of
-  facts. Don't add a second place for any of these.
+  branch with a dot for where it stands. The sidebar's top is the space: its name opens the
+  switcher (`wsMenu`), and + is the New menu. A section shows only when it has something in it. A
+  bar over the view (`renderHomeTop`) says where you are (a breadcrumb, which is also the way back
+  up) and holds a sort, Grid or Canvas, and the one main action for the level (New prototype, a
+  menu of Import HTML, Connect a folder and Open the sample: `newMenu`; New branch inside a
+  project). It fits at 1024 wide: a project's filter tabs, with their counts, sit under its title
+  in the page, over what they filter. Grid is the default (`ui/browse.js`), and it is a file
+  browser: a card is a picture, a name and one line of facts (`cardLine` in `ui/boardfacts.js`:
+  never a zero, then when), where it stands is a tag on the picture's corner, and everything else
+  you can do with it is behind its More button and a right-click (`envMenu`, the menu a branch has
+  everywhere). The grid holds the level's own things and nothing else: no tiles that are really
+  buttons, no card in another colour (Main is the first card, tagged). Don't add a second place
+  for any of these.
 - **Home has levels you go into, shown as a grid or a canvas** (`homeLevelOf` in `ui/app.js`
   describes a level for both views; `ui/home.js` is one level's canvas). Atelier is a place to branch off prototypes and for a team to see the attempts,
   comment on them and merge what works, so each level shows real things. The space (`#/`): a block
   for each project and one for Guides, each drawn as a stack because there is a level inside
-  (`deep`), plus placeholder cards (add a prototype, connect a folder, connect your AI tool). Inside
-  a project (`#/in/<id>`): Main (the agreed version, the inverse card), each open branch with where
+  (`deep`), plus, on the canvas only, placeholder cards (add a prototype, connect a folder, connect
+  your AI tool). Inside
+  a project (`#/in/<id>`): Main (the agreed version; the inverse card on the canvas), each open branch with where
   it stands and its changes and comments (`branchStatus`, `branchCounts` in `ui/boardfacts.js`,
   tested in Node) and who started it, and a New branch card. Inside Guides (`#/learn`): the guides.
   Entering Main or a branch opens its frames in the editor. Over a card the pointer says what a
@@ -127,8 +136,9 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   dissolves as its canvas arrives; the bar's breadcrumb goes back up, as does
   Esc; coming back up lands on the block you were in. With seven or more projects (or branches) a level repeats
   endlessly as you drag; with fewer it is a block that fits the view. In the editor, the
-  inspector on Main offers "Create a branch" where it warns that edits change Main. The header's one call to action is "Connect your AI tool"
-  until a tool is connected. Product pictures (the guide cards and the Learn dialog) live in
+  inspector on Main offers "Create a branch" where it warns that edits change Main. The header says "Connect your AI tool"
+  until a tool is connected, as a raised button, never the filled one: a screen's filled button is
+  its level's own action, and two side by side read as two main actions. Product pictures (the guide cards and the Learn dialog) live in
   `ui/visuals.js`, built from Atelier's own classes: each is a short plain headline and one real
   piece of Atelier on a flat dotted canvas (no pastel blooms); follow the `product-visuals` skill
   (`.claude/skills/product-visuals/SKILL.md`) for any new one.
@@ -197,9 +207,12 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   main action is Ask agent. Don't add a second home for something that already has one.
 - **A new person reaches working, and the end of the loop.** First steps (`ui/firststeps.js`,
   tested in `test/firststeps.test.js`; `markStep`, `runStep`, `firstStepsCard`, `renderSteps` in
-  `ui/app.js`) are the studio loop once, in order: open, branch, connect, ask, merge. Home shows
-  them as a card under a welcome; everywhere else a prompt on the canvas, above the tools, says how
-  far along and what's next with the button that does it, because a toast is gone in seconds. A step is marked where the thing is really done
+  `ui/app.js`) are the studio loop once, in order: open, branch, connect, ask, merge. They are one
+  line, the same on Home (under the greeting) and on the canvas (above the tools): how far along,
+  what's next and the button that does it, with all five and Hide behind the dots (`stepsMenu`); a
+  toast is gone in seconds, and a card of five columns pushed the work down the page. A space with
+  nothing in it is its own first step (`emptySpace`): what goes here, one filled button (Open the
+  sample) and bringing your own beside it, with no greeting or steps over it. A step is marked where the thing is really done
   (opening a page, creating a branch, sending a request, merging, a tool connecting), and progress
   is the person's (this browser), not the space's: a team's space has branches and merges before a
   newcomer has made one. Every step's button does the thing on their own work; with nothing in the
@@ -235,8 +248,8 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
 - **How the interface reads** (after a reference the owner pointed to; its structure, never its
   look or assets). Every button has a shape: filled for a region's one main action (`.createbtn`,
   and the canvas bar's Ask agent), raised for the others (`.dbtn`), outlined for quiet ones
-  (`.ghbtn`); bare words are links. One main action per region: the header's, the banner's, the
-  canvas bar's. The right panel is a stack of cards on the canvas (`.rtop`, then one `.isec` per
+  (`.ghbtn`); bare words are links. One main action per region, and one filled button in view on
+  Home: the level's (New prototype, New branch, or the empty page's Open the sample). The right panel is a stack of cards on the canvas (`.rtop`, then one `.isec` per
   section); a section's title folds it (`sec()` in `ui/panels.js`, remembered by title). Only the
   cards take the pointer: the panel's empty space lets clicks through to the canvas under it. Every
   control is named in a word; a pictogram alone is not a label. What to do next is the first line of the
@@ -262,6 +275,20 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   agent's icon is `IC.agent`; there is no sparkle. A class name must not be reused for a second
   thing: a guide card once took `.guide`, the canvas's alignment line, and the Guides page piled
   up unclickable. When the gate fails, fix the app, not the list.
+- **Held to what products of this kind do.** Before changing how people start, how they work or
+  what a page holds, check it against the conventions of file browsers and editors (Figma, Penpot,
+  Linear, GitHub, Notion, the AI builders) and Nielsen Norman Group's guidance, from their public
+  documentation only: structure, never their look, code or assets. What that pass settled: an empty
+  page says what is empty, what goes there and has one action; a first screen has one primary
+  action, with setup (connecting a tool) never ahead of value; a checklist is about five real
+  actions, ticked by doing them, in a line that can be hidden and found again; an intro can be
+  skipped with a button you can see (`.iskip`), not only a key; a file card is a picture, a name
+  and one line, with rename, share and delete in a menu on the card; a page's bar fits without
+  scrolling; a review shows the two versions side by side (Main left, the branch right: `boardPics`
+  in `ui/browse.js`, `.rvcmp`) before it lists changes, and lists them by layer name
+  (`changeName` in `ui/names.js`), never by selector. Where Atelier departs on purpose (panels
+  float over the canvas, the ask box lives in the canvas bar, Prototype is a mode), the reason is
+  in the paragraph that describes it; a departure without a reason is a bug.
 - **No dead ends.** Every guide step, empty state and dialog ends in something real to do on the
   person's own work (the Learn steps' `try` actions in `ui/app.js`). Connecting an AI tool shows the
   setup for each tool and a live status that turns on as soon as it connects (`openConnect`).
