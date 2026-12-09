@@ -212,6 +212,13 @@ const vMask = (stops) => `linear-gradient(180deg,${stops})`;
   branches under the original, one is merged, Main changes). No cuts, no camera moves, no depth
   blur and no pointer: controls show their own pressed state. The point that is happening is in
   ink and its line fills as it plays.
+- A brand reel is a different thing from a film of the product, and when the owner asks for one
+  it is abstract: no app window and no steps. It is cut to a beat (15 frames at 30 a second) from
+  Atelier's own vocabulary as flat shapes: the pin and its eye, the sample reduced to blocks and
+  multiplied into rows of versions, the selection box, the ask field, status pills, marks drawn by
+  hand that boil, tiles of pen colour (`INKS` in `ui/ink.js`) with one texture each, and one huge
+  serif word a beat, on paper and ink grounds. Draw every frame from code (`draw(frame)` on a
+  canvas, saved frame by frame), so it is exact and repeatable.
 - Recording a film: depth blur is slow to draw, so record in slow motion and play back at speed
   (the browser's animation clock slowed over the DevTools protocol, waits and pointer moves
   stretched to match). The slowed clock also slows the timestamp a frame callback is given, so a
@@ -346,6 +353,8 @@ From Atelier:
 - A film cut into six shots, each with its own headline, a pushed-in camera and frosted depth
   (the second film). Calmer than the reel, but still a sequence of scenes about the app. The
   owner asked for the way Granola shows its product instead: one window, one change.
+- That one-take film was still a walkthrough of the loop. What the owner wanted was a reel:
+  graphic, abstract, about the feeling of the thing, with no interface to follow.
 
 What worked:
 
@@ -364,3 +373,4 @@ What worked:
 | 2026-11-23 | Studio light, in depth | Studio light; hero at scale, popover on a cropped surface, lift, macro DOF, focus pull, pointer on the control | Matches the studio-white app; product-led like the references (Shopify admin, Paper, Flora); every piece real |
 | 2026-12-07 | Film, calm product visuals | Atelier's paper ground with its dot grid; a large regular-weight serif line and one plain sentence on the left; one live window on the right running off the frame, the rest of the app frosted behind the piece in focus; a still companion over a corner; a slow push in; the lockup to end | The owner rejected the walkthrough reel and asked for product visuals with Granola's calm (its structure only: white ground, serif headline, product window off the edge, a companion on a corner); every piece is the real app |
 | 2026-12-08 | Film, one take | Paper ground with the dot grid; a serif line and three short points on the left (the current one in ink, its hairline filling); one window on the right showing the canvas between the panels with the ask box at its foot; the app's own canvas fit is the only movement; the lockup to end | Looked at Granola's own videos: its channel films are live action, and its product motion is one small window in open space where sparse notes become enhanced notes in place, beside a serif line and three points. Structure only; nothing of theirs is used |
+| 2026-12-09 | Abstract reel | Paper and ink grounds with flat pen-colour grounds for single beats; huge serif words, one a beat; colour tiles with one texture each over the type; the pin, block screens in rows, the selection box, the ask field, hand-drawn marks; hard cuts on the beat; the lockup to end | The owner pointed to Figma's Config 2026 reel: flat colour, textures in tiles, huge type, fast cuts, nothing to follow. Its energy and structure only; every shape, colour and letterform here is Atelier's own |
