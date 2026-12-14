@@ -7,7 +7,15 @@
 //     envs/<id>/env.json       name, lineage, device, theme, opening screen, variants, text edits
 //     envs/<id>/overrides.css  design tweaks from the inspector and agents (wins over the prototype)
 //     canvas/<id>.json         what sits on the canvas: boards (a prototype at a screen), notes, boxes, arrows
-//     .workshop/               versions, trash, tasks, comments, shares, selection, harness heartbeats
+//     recipes/<id>.json        shared recipes
+//     comments/<id>.json       comments pinned on boards, and their replies
+//     activity.jsonl           what people and agents did, one line each
+//     .gitignore .gitattributes  what git may carry (src/sync.js): never .workshop/, and the activity
+//                              log keeps both sides' lines when two people's copies meet
+//     .workshop/               this computer only: versions, trash, tasks, shares, selection, harness heartbeats
+//
+// Everything outside .workshop/ is shared: a team syncs it through git, so what a teammate needs to
+// see (comments, the activity log) lives there, one file per record wherever two people may write.
 //
 // A branch is an environment whose env.json names a `base`: files it doesn't have yet come from the
 // base, so creating one is instant. It remembers what its parent looked like when it was made, so
@@ -120,6 +128,12 @@ export function newId(prefix) {
 
 const now = () => new Date().toISOString();
 
+// Who wrote a shared record, a person or an agent. Now that people have names, a name alone
+// doesn't say. Guard: it is said by the code that calls the store (the MCP server, the agent
+// runner), never taken from a request, and only `true` itself counts: a page can't send something
+// truthy and have a person's comment read as an agent's. People's records don't carry the key.
+const byAgent = (v) => (v === true ? { agent: true } : {});
+
 async function exists(p) {
   try {
     await fsp.access(p);
@@ -139,7 +153,7 @@ async function readJson(file, fallback) {
 
 // Atomic write: a reader (the other process, the watcher) never sees half a file.
 // Bumped by every write outside .workshop/ (this computer's own records): a prototype's files,
-// overrides or settings changed, so its look is worked out again (Store.fingerprint).
+// overrides or settings may have changed, so its look is worked out again (Store.fingerprint).
 let WRITES = 0;
 export const noteWrite = () => WRITES++;
 async function writeAtomic(file, data) {
@@ -151,6 +165,30 @@ async function writeAtomic(file, data) {
 }
 
 const writeJson = (file, value) => writeAtomic(file, JSON.stringify(value, null, 2) + "\n");
+
+// Makes sure a git rules file (.gitignore, .gitattributes) holds a line, keeping what is there.
+async function addLine(file, line, why) {
+  const cur = await fsp.readFile(file, "utf8").catch(() => "");
+  if (cur.split(/\r?\n/).some((l) => l.trim() === line)) return;
+  await writeAtomic(file, `${cur}${cur && !cur.endsWith("\n") ? "\n" : ""}# ${why}\n${line}\n`);
+}
+
+// The activity log as events, oldest first. Two people's logs meet through git (a union merge
+// keeps both sides' lines), so lines can arrive out of order or twice: sort by time, drop repeats.
+function readActivity(text) {
+  const seen = new Set();
+  const out = [];
+  for (const l of String(text).split("\n")) {
+    const line = l.trim();
+    if (!line || seen.has(line)) continue;
+    seen.add(line);
+    try {
+      const e = JSON.parse(line);
+      if (e && typeof e.at === "string") out.push(e);
+    } catch {}
+  }
+  return out.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
 
 async function dirSize(dir) {
   let total = 0;
@@ -274,14 +312,17 @@ export class Store {
     this.metaDir = path.join(this.root, ".workshop");
     this.canvasDir = path.join(this.root, "canvas");
     this.recipesDir = path.join(this.root, "recipes");
+    this.commentsDir = path.join(this.root, "comments"); // shared, so a teammate sees them
+    this.activityFile = path.join(this.root, "activity.jsonl");
     this.snapDir = path.join(this.metaDir, "snapshots"); // saved board pictures, this computer only
   }
 
   static async open(root) {
     const s = new Store(root);
     await fsp.mkdir(s.envsDir, { recursive: true });
-    for (const d of ["versions", "trash", "tasks", "comments", "shares", "harness", "snapshots"]) await fsp.mkdir(path.join(s.metaDir, d), { recursive: true });
+    for (const d of ["versions", "trash", "tasks", "shares", "harness", "snapshots"]) await fsp.mkdir(path.join(s.metaDir, d), { recursive: true });
     await fsp.mkdir(s.canvasDir, { recursive: true });
+    await fsp.mkdir(s.commentsDir, { recursive: true });
     if (!(await exists(s.recipesDir))) {
       await fsp.mkdir(s.recipesDir, { recursive: true });
       for (const r of STARTER_RECIPES) await s.addRecipe(r, "Atelier");
@@ -289,12 +330,54 @@ export class Store {
     if (!(await exists(s.file("workshop.json")))) {
       await writeJson(s.file("workshop.json"), { name: path.basename(s.home) === "workspace" ? "Prototype workshop" : path.basename(s.home), agent: null });
     }
-    // a connected folder's .atelier can be committed to share branches and notes; this computer's
-    // own state (versions, trash, tasks) never should be
-    if (s.root !== s.home && !(await exists(s.file(".gitignore")))) await writeAtomic(s.file(".gitignore"), "# this computer's own state: versions, trash, tasks, comments\n.workshop/\n");
+    await s.gitRules();
+    await s.migrateShared();
     await s.migrateBoards();
     for (const id of await s.ids()) s.setLink(id, await readJson(path.join(s.envDir(id), "env.json"), {}));
     return s;
+  }
+
+  // What git may carry when a space is committed or synced (src/sync.js). Guard: .workshop/ is one
+  // computer's state (versions, trash, tasks, share links) and must never reach a teammate. Everyone
+  // appends to the activity log, so git's built-in union driver keeps both sides' lines when two
+  // copies meet, instead of stopping on a conflict.
+  async gitRules() {
+    await addLine(this.file(".gitignore"), ".workshop/", "this computer's own state: versions, trash, tasks, share links");
+    await addLine(this.file(".gitattributes"), "activity.jsonl merge=union", "everyone adds to the activity log: keep both sides' lines when two copies meet");
+  }
+
+  // Comments and the activity log used to live in .workshop/, where a teammate never saw them.
+  // Moves them into the shared part. Safe to run on every open, and by two processes at once: a
+  // file is only removed from the old place once what it held is in the new one.
+  async migrateShared() {
+    const oldDir = path.join(this.metaDir, "comments");
+    for (const f of (await fsp.readdir(oldDir).catch(() => [])).filter((n) => n.endsWith(".json"))) {
+      const from = path.join(oldDir, f),
+        to = path.join(this.commentsDir, f);
+      const [a, b] = await Promise.all([readJson(from, null), readJson(to, null)]);
+      const stamp = (c) => String(c?.updatedAt || c?.createdAt || "");
+      // the same comment in both places (a teammate's copy came in first): the later edit stays
+      if (!b || (a && stamp(a) > stamp(b))) await fsp.rename(from, to).catch(() => {});
+      else await fsp.rm(from, { force: true });
+    }
+    await fsp.rmdir(oldDir).catch(() => {}); // only when it's empty
+    const oldLog = path.join(this.metaDir, "activity.jsonl");
+    const old = await fsp.readFile(oldLog, "utf8").catch(() => null);
+    if (old === null) return;
+    const cur = await fsp.readFile(this.activityFile, "utf8").catch(() => "");
+    if (old.trim()) await writeAtomic(this.activityFile, readActivity(`${old}\n${cur}`).map((e) => JSON.stringify(e)).join("\n") + "\n");
+    await fsp.rm(oldLog, { force: true });
+  }
+
+  // Links read again from disk, after files arrived from outside (a git pull brought a teammate's
+  // prototypes). True when which prototypes are linked, or where to, changed.
+  async relink() {
+    const before = JSON.stringify([...this.links]);
+    const ids = await this.ids();
+    for (const id of this.links.keys()) if (!ids.includes(id)) this.links.delete(id);
+    for (const id of ids) this.setLink(id, await readJson(path.join(this.envDir(id), "env.json"), {}));
+    this.changed();
+    return JSON.stringify([...this.links]) !== before;
   }
 
   // Workspaces from before canvas items kept one spot per environment in workshop.json.
@@ -431,7 +514,7 @@ export class Store {
     if (path.isAbsolute(clean) || clean.split("/").some((seg) => seg === ".." || (seg.startsWith(".") && seg !== "."))) throw new StoreError("bad_path", "That folder isn't in this space");
     const p = path.resolve(this.home, clean || ".");
     const inside = (dir) => p === dir || p.startsWith(dir + path.sep);
-    const ours = this.root === this.home ? [this.envsDir, this.metaDir, this.canvasDir, this.recipesDir] : [this.root];
+    const ours = this.root === this.home ? [this.envsDir, this.metaDir, this.canvasDir, this.recipesDir, this.commentsDir] : [this.root];
     if (!inside(this.home) || ours.some(inside)) throw new StoreError("bad_path", "That folder isn't in this space");
     return p;
   }
@@ -495,7 +578,7 @@ export class Store {
   // index.html, folders with an index.html (two levels down), and loose .html pages.
   async findPrototypes({ author = null } = {}) {
     const have = new Set([...this.links.values()].map((l) => path.join(l.dir, l.entry || "index.html")));
-    const own = new Set([this.root, this.envsDir, this.canvasDir, this.recipesDir, this.metaDir]);
+    const own = new Set([this.root, this.envsDir, this.canvasDir, this.recipesDir, this.commentsDir, this.metaDir]);
     const found = [];
     const look = async (dir, depth) => {
       const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(() => []);
@@ -555,37 +638,27 @@ export class Store {
   }
 
   // ----- activity: what people and agents did, so everyone working here knows -----
-  // One line per event in .workshop/activity.jsonl. People see it in the Activity panel; agents
-  // read it before they start (get_activity, and the brief) and add to it (post_update), so two
-  // agents on one prototype know about each other.
-  async log({ kind, text, env = null, by = null, ref = null }) {
-    const e = { at: now(), kind: String(kind || "update").slice(0, 24), text: String(text || "").trim().slice(0, LIMITS.activityChars), env: env ? String(env).slice(0, 64) : null, by: by ? String(by).slice(0, 80) : null, ref: ref ? String(ref).slice(0, 80) : null };
+  // One line per event in activity.jsonl, in the shared part so a teammate sees it after a sync.
+  // People see it in the Activity panel; agents read it before they start (get_activity, and the
+  // brief) and add to it (post_update), so two agents on one prototype know about each other.
+  async log({ kind, text, env = null, by = null, ref = null, agent = false }) {
+    const e = { at: now(), kind: String(kind || "update").slice(0, 24), text: String(text || "").trim().slice(0, LIMITS.activityChars), env: env ? String(env).slice(0, 64) : null, by: by ? String(by).slice(0, 80) : null, ref: ref ? String(ref).slice(0, 80) : null, ...byAgent(agent) };
     if (!e.text) return null;
-    const file = path.join(this.metaDir, "activity.jsonl");
+    const file = this.activityFile;
     try {
       await fsp.appendFile(file, JSON.stringify(e) + "\n");
       // Guard: the log keeps the recent past, not everything forever
       const st = await fsp.stat(file);
       if (st.size > 2 * 1024 * 1024) {
-        const lines = (await fsp.readFile(file, "utf8")).trim().split("\n");
-        await writeAtomic(file, lines.slice(-LIMITS.activity).join("\n") + "\n");
+        const kept = readActivity(await fsp.readFile(file, "utf8")).slice(-LIMITS.activity);
+        await writeAtomic(file, kept.map((x) => JSON.stringify(x)).join("\n") + "\n");
       }
     } catch {}
     return e;
   }
   // newest last; env narrows it to one prototype and its branches
   async activity({ since = null, env = null, limit = 100 } = {}) {
-    let lines = [];
-    try {
-      lines = (await fsp.readFile(path.join(this.metaDir, "activity.jsonl"), "utf8")).trim().split("\n");
-    } catch {}
-    let out = [];
-    for (const l of lines.slice(-2000)) {
-      try {
-        const e = JSON.parse(l);
-        if (e?.at) out.push(e);
-      } catch {}
-    }
+    let out = readActivity(await fsp.readFile(this.activityFile, "utf8").catch(() => "")).slice(-2000);
     if (since) out = out.filter((e) => e.at > String(since));
     if (env) {
       const fam = await this.familyIds(env);
@@ -723,20 +796,20 @@ export class Store {
     throw new StoreError("bad_item", "Boards, notes, boxes, arrows, drawings, links and pictures go on the canvas");
   }
 
-  async addItem(p, author = null) {
+  async addItem(p, author = null, agent = false) {
     const type = String(p?.type || "");
     if ((await this.items()).length >= 2000) throw new StoreError("too_many", "This canvas holds as much as it can");
     const prefix = { board: "b", note: "n", box: "x", arrow: "a", ink: "k", web: "w", image: "m" }[type] || "i";
-    const it = { id: newId(prefix), type, ...(await this.cleanItem(type, p)), author, createdAt: now() };
+    const it = { id: newId(prefix), type, ...(await this.cleanItem(type, p)), author, ...byAgent(agent), createdAt: now() };
     return this.putItem(it);
   }
 
-  async updateItem(id, patch, by = null) {
+  async updateItem(id, patch, by = null, agent = false) {
     const it = await this.item(id);
     const next = { ...it, ...(await this.cleanItem(it.type, patch || {}, it)), updatedAt: now() };
     const out = await this.putItem(next);
     // a note's first words are worth telling everyone; later edits aren't
-    if (it.type === "note" && !String(it.text || "").trim() && String(next.text || "").trim()) await this.log({ kind: "note", text: `Noted: ${next.text.slice(0, 300)}`, env: next.env, by: by || it.author, ref: id });
+    if (it.type === "note" && !String(it.text || "").trim() && String(next.text || "").trim()) await this.log({ kind: "note", text: `Noted: ${next.text.slice(0, 300)}`, env: next.env, by: by || it.author, ref: id, agent: by ? agent : it.agent });
     return out;
   }
 
@@ -760,7 +833,7 @@ export class Store {
 
   // A new frame: an empty page of the prototype (frames/<name>.html) at any size, for people or
   // agents to design. On a branch it's the branch's own file, so merging brings it over.
-  async addFrame(env, { name = "Frame", w = 1440, h = 900, x, y, author = null } = {}) {
+  async addFrame(env, { name = "Frame", w = 1440, h = 900, x, y, author = null, agent = false } = {}) {
     const e = await this.getEnv(env);
     const title = String(name || "Frame").trim().slice(0, 120) || "Frame";
     const have = new Set((await this.listFiles(e.id)).map((f) => f.path));
@@ -775,12 +848,12 @@ export class Store {
       const b = await this.boundsOf(e.id);
       if (b) at = { x: b.x1 + 120, y: b.y0 };
     }
-    const it = await this.addItem({ type: "board", env: e.id, file, name: title, w: W, h: H, ...at }, author);
-    await this.log({ kind: "frame", text: `Drew the frame "${title}" (${W} × ${H})`, env: e.id, by: author, ref: it.id });
+    const it = await this.addItem({ type: "board", env: e.id, file, name: title, w: W, h: H, ...at }, author, agent);
+    await this.log({ kind: "frame", text: `Drew the frame "${title}" (${W} × ${H})`, env: e.id, by: author, ref: it.id, agent });
     return it;
   }
 
-  async addBoard(env, { screen = null, state = null, author = null, x, y } = {}) {
+  async addBoard(env, { screen = null, state = null, author = null, agent = false, x, y } = {}) {
     const e = await this.getEnv(env);
     const items = await this.items();
     const mine = await this.boundsOf(env, items);
@@ -794,7 +867,7 @@ export class Store {
       px = 0;
       py = 0;
     }
-    return this.addItem({ type: "board", env, screen, state, x: px, y: py, w: e.device.w, h: e.device.h }, author);
+    return this.addItem({ type: "board", env, screen, state, x: px, y: py, w: e.device.w, h: e.device.h }, author, agent);
   }
 
   // ----- environments -----
@@ -853,7 +926,7 @@ export class Store {
     this.setLink(id, keep);
   }
 
-  async createEnv({ name, html, description = "", source = null, author = null, files = {} }) {
+  async createEnv({ name, html, description = "", source = null, author = null, agent = false, files = {} }) {
     if (typeof html !== "string" || !html.length) throw new StoreError("bad_html", "A new environment needs some HTML");
     if (Buffer.byteLength(html) > LIMITS.fileBytes) throw new StoreError("too_big", "That HTML file is too big");
     if ((await this.ids()).length >= LIMITS.envs) throw new StoreError("too_many", "This workspace has as many environments as it can hold");
@@ -867,7 +940,7 @@ export class Store {
       await writeAtomic(p, content);
     }
     await this.writeMeta(id, { ...this.defaults(id), name: title, description: String(description).slice(0, 400), source, author, created: now() });
-    await this.addBoard(id, { author });
+    await this.addBoard(id, { author, agent });
     return this.getEnv(id);
   }
 
@@ -939,7 +1012,7 @@ export class Store {
     return this.getEnv(id);
   }
 
-  async forkEnv(id, { name, version = null, author = null } = {}) {
+  async forkEnv(id, { name, version = null, author = null, agent = false } = {}) {
     const src = await this.getEnv(id);
     const from = version === null || version === undefined ? null : path.join(this.versionDir(id, version), "files");
     if (from && !(await exists(from))) throw new StoreError("not_found", `No version ${version} of ${id}`, 404);
@@ -957,16 +1030,16 @@ export class Store {
     if (from && entry && !(await exists(path.join(this.envDir(nid), "index.html")))) await fsp.rename(path.join(this.envDir(nid), entry), path.join(this.envDir(nid), "index.html")).catch(() => {});
     const meta = { ...this.defaults(nid), ...(await readJson(path.join(this.envDir(nid), "env.json"), {})) };
     await this.writeMeta(nid, { ...meta, id: nid, link: null, entry: null, name: title, description: "", parent: id, branch: null, archived: false, forkedFrom: { env: id, version: version ?? null, at: now() }, created: now(), author });
-    await this.copyBoards(id, nid, author);
+    await this.copyBoards(id, nid, author, agent);
     return this.getEnv(nid);
   }
 
   // The same screens for `to`, in the same places: a branch is its own page, laid out like its parent.
-  async copyBoards(from, to, author = null) {
+  async copyBoards(from, to, author = null, agent = false) {
     const src = (await this.items()).filter((i) => i.type === "board" && i.env === from);
-    if (!src.length) return [await this.addBoard(to, { author, x: 0, y: 0 })];
+    if (!src.length) return [await this.addBoard(to, { author, agent, x: 0, y: 0 })];
     const out = [];
-    for (const b of src) out.push(await this.addItem({ type: "board", env: to, screen: b.screen, state: b.state, file: b.file ?? null, name: b.name ?? null, x: b.x, y: b.y, w: b.w, h: b.h }, author));
+    for (const b of src) out.push(await this.addItem({ type: "board", env: to, screen: b.screen, state: b.state, file: b.file ?? null, name: b.name ?? null, x: b.x, y: b.y, w: b.w, h: b.h }, author, agent));
     return out;
   }
 
@@ -986,7 +1059,7 @@ export class Store {
     return { settings: flatSettings(env), styles: cssMap(await this.getOverrides(id)), files: await this.fileHashes(id), at: now() };
   }
 
-  async branchEnv(id, { name, author = null } = {}) {
+  async branchEnv(id, { name, author = null, agent = false } = {}) {
     const src = await this.getEnv(id);
     let title = String(name || `${src.name} branch`).trim().slice(0, 120);
     const names = new Set((await this.listEnvs()).map((e) => e.name));
@@ -1000,8 +1073,8 @@ export class Store {
     for (const k of keep) meta[k] = src[k];
     Object.assign(meta, { name: title, description: "", parent: id, base: id, branch: { from: id, at: now(), snapshot: await this.snapshotOf(id) }, created: now(), author });
     await this.writeMeta(nid, meta);
-    await this.copyBoards(id, nid, author);
-    await this.log({ kind: "branch", text: `Branched "${title}" from ${src.parent ? `"${src.name}"` : "Main"}`, env: nid, by: author });
+    await this.copyBoards(id, nid, author, agent);
+    await this.log({ kind: "branch", text: `Branched "${title}" from ${src.parent ? `"${src.name}"` : "Main"}`, env: nid, by: author, agent });
     return this.getEnv(nid);
   }
 
@@ -1052,7 +1125,7 @@ export class Store {
     return { branch: id, parent: parent.id, parentName: parent.name, changes, behind, conflicts: changes.filter((c) => c.conflict).length };
   }
 
-  async mergeEnv(id, { take = {}, author = null, note = "" } = {}) {
+  async mergeEnv(id, { take = {}, author = null, note = "", agent = false } = {}) {
     this.changed();
     const env = await this.getEnv(id);
     const d = await this.diffEnv(id);
@@ -1081,7 +1154,7 @@ export class Store {
     Object.assign(fresh, { archived: true, mergedAt: now(), mergedInto: d.parent });
     await this.writeMeta(id, fresh);
     await this.cancelWaiting(id, "The branch was merged");
-    await this.log({ kind: "merge", text: `Merged "${env.name}": ${applied} change${applied === 1 ? "" : "s"}${note ? `. Why: ${String(note).slice(0, 300)}` : ""}`, env: d.parent, by: author, ref: id });
+    await this.log({ kind: "merge", text: `Merged "${env.name}": ${applied} change${applied === 1 ? "" : "s"}${note ? `. Why: ${String(note).slice(0, 300)}` : ""}`, env: d.parent, by: author, ref: id, agent });
     return { parent: await this.getEnv(d.parent), before, after, applied };
   }
 
@@ -1316,7 +1389,8 @@ export class Store {
 
   // ----- records shared with harnesses: comments, tasks, shares, selection, heartbeats -----
 
-  // one JSON file per record in a folder: local records live in .workshop/<kind>, recipes in recipes/
+  // one JSON file per record in a folder: this computer's records live in .workshop/<kind>; comments
+  // (comments/) and recipes (recipes/) are in the shared part, for the whole team
   async readAll(dir) {
     const files = (await fsp.readdir(dir).catch(() => [])).filter((f) => f.endsWith(".json"));
     const out = (await Promise.all(files.map((f) => readJson(path.join(dir, f), null)))).filter(Boolean);
@@ -1332,17 +1406,20 @@ export class Store {
     return r;
   }
 
+  recordsDir(kind) {
+    return kind === "comments" ? this.commentsDir : path.join(this.metaDir, kind);
+  }
   records(kind) {
-    return this.readAll(path.join(this.metaDir, kind));
+    return this.readAll(this.recordsDir(kind));
   }
   record(kind, id) {
-    return this.readOne(path.join(this.metaDir, kind), id, kind.replace(/s$/, ""));
+    return this.readOne(this.recordsDir(kind), id, kind.replace(/s$/, ""));
   }
   putRecord(kind, r) {
-    return this.writeOne(path.join(this.metaDir, kind), r);
+    return this.writeOne(this.recordsDir(kind), r);
   }
 
-  async addComment({ env, board = null, x, y, selector = null, text, author = "You", parent = null }) {
+  async addComment({ env, board = null, x, y, selector = null, text, author = "You", parent = null, agent = false }) {
     await this.getEnv(env);
     const t = String(text || "").trim();
     if (!t) throw new StoreError("empty", "Write a comment first");
@@ -1351,11 +1428,11 @@ export class Store {
       fy = Number(y);
     if (!parent && !(Number.isFinite(fx) && Number.isFinite(fy))) throw new StoreError("bad_position", "A comment needs a spot on the board");
     const id = newId("c");
-    await this.log({ kind: "comment", text: `${parent ? "Replied" : "Commented"}: ${t.slice(0, 240)}`, env, by: String(author).slice(0, 80), ref: parent || id });
-    return this.putRecord("comments", { id, env, board: board ? assertRecord(String(board)) : null, x: parent ? null : Math.round(fx), y: parent ? null : Math.round(fy), selector: selector ? checkSelector(selector) : null, text: t, author: String(author).slice(0, 80), parent, resolved: false, createdAt: now() });
+    await this.log({ kind: "comment", text: `${parent ? "Replied" : "Commented"}: ${t.slice(0, 240)}`, env, by: String(author).slice(0, 80), ref: parent || id, agent });
+    return this.putRecord("comments", { id, env, board: board ? assertRecord(String(board)) : null, x: parent ? null : Math.round(fx), y: parent ? null : Math.round(fy), selector: selector ? checkSelector(selector) : null, text: t, author: String(author).slice(0, 80), ...byAgent(agent), parent, resolved: false, createdAt: now() });
   }
 
-  async updateComment(id, patch, by = null) {
+  async updateComment(id, patch, by = null, agent = false) {
     const c = await this.record("comments", id);
     const wasResolved = !!c.resolved;
     if ("resolved" in patch) c.resolved = !!patch.resolved;
@@ -1371,24 +1448,24 @@ export class Store {
     }
     c.updatedAt = now();
     const out = await this.putRecord("comments", c);
-    if (!c.parent && c.resolved !== wasResolved) await this.log({ kind: "comment", text: `${c.resolved ? "Resolved" : "Reopened"} a comment: ${c.text.slice(0, 160)}`, env: c.env, by: by || "You", ref: c.id });
+    if (!c.parent && c.resolved !== wasResolved) await this.log({ kind: "comment", text: `${c.resolved ? "Resolved" : "Reopened"} a comment: ${c.text.slice(0, 160)}`, env: c.env, by: by || "You", ref: c.id, agent });
     return out;
   }
 
   async deleteComment(id) {
     const c = await this.record("comments", id);
-    await fsp.rm(path.join(this.metaDir, "comments", `${c.id}.json`), { force: true });
-    for (const r of await this.records("comments")) if (r.parent === c.id) await fsp.rm(path.join(this.metaDir, "comments", `${r.id}.json`), { force: true });
+    await fsp.rm(path.join(this.commentsDir, `${c.id}.json`), { force: true });
+    for (const r of await this.records("comments")) if (r.parent === c.id) await fsp.rm(path.join(this.commentsDir, `${r.id}.json`), { force: true });
     return c;
   }
 
-  async addTask({ env, prompt, selection = null, author = "You", runner = "harness", recipe = null }) {
+  async addTask({ env, prompt, selection = null, author = "You", runner = "harness", recipe = null, agent = false }) {
     await this.getEnv(env);
     const p = cleanPrompt(prompt, "Say what the agent should change");
     const sel = selection && typeof selection === "object" ? { selector: String(selection.selector || "").slice(0, LIMITS.selectorChars), label: String(selection.label || "").slice(0, 120), html: String(selection.html || "").slice(0, 4000), text: String(selection.text || "").slice(0, 600), styles: selection.styles && typeof selection.styles === "object" ? selection.styles : null } : null;
     const rec = recipe && typeof recipe === "object" && typeof recipe.id === "string" ? { id: assertRecord(recipe.id), n: Number.isInteger(recipe.n) ? recipe.n : null, name: String(recipe.name || "").slice(0, 120) } : null;
     const t = await this.putRecord("tasks", { id: newId("t"), env, prompt: p, selection: sel, recipe: rec, author: String(author).slice(0, 80), runner, status: "queued", log: [], reply: null, claimedBy: null, beforeVersion: null, changed: [], createdAt: now(), updatedAt: now() });
-    await this.log({ kind: "request", text: rec ? `Ran the recipe "${rec.name}"` : `Asked: ${p.slice(0, 240)}`, env, by: t.author, ref: t.id });
+    await this.log({ kind: "request", text: rec ? `Ran the recipe "${rec.name}"` : `Asked: ${p.slice(0, 240)}`, env, by: t.author, ref: t.id, agent });
     return t;
   }
 
@@ -1417,7 +1494,8 @@ export class Store {
     if (t.status !== was && (t.status === "working" || t.status === "done" || t.status === "failed")) {
       const what = t.recipe?.name ? `the recipe "${t.recipe.name}"` : `"${t.prompt.slice(0, 120)}"`;
       const text = t.status === "working" ? `Started on ${what}` : t.status === "done" ? `Finished ${what}${t.reply ? `: ${t.reply.slice(0, 400)}` : ""}` : `Couldn't finish ${what}${t.reply ? `: ${t.reply.slice(0, 300)}` : ""}`;
-      await this.log({ kind: t.status === "working" ? "start" : t.status, text, env: t.env, by: t.claimedBy || "Agent", ref: t.id });
+      // only an agent takes a request up, finishes it or fails at it (people stop one: "cancelled")
+      await this.log({ kind: t.status === "working" ? "start" : t.status, text, env: t.env, by: t.claimedBy || "Agent", ref: t.id, agent: true });
     }
     return saved;
   }
@@ -1478,14 +1556,14 @@ export class Store {
     return (n !== null && r.versions.find((v) => v.n === Number(n))) || r.versions.find((v) => v.status === "production") || r.versions[r.versions.length - 1];
   }
   // run a recipe: from main it works on a new branch (a shadow run you review and merge); on a branch, there
-  async runRecipe(id, env, { version = null, author = "You", runner = "harness" } = {}) {
+  async runRecipe(id, env, { version = null, author = "You", runner = "harness", agent = false } = {}) {
     const r = await this.getRecipe(id);
     const v = this.recipeVersion(r, version);
     const e = await this.getEnv(env);
-    const target = e.parent ? e.id : (await this.branchEnv(e.id, { name: r.name, author })).id;
+    const target = e.parent ? e.id : (await this.branchEnv(e.id, { name: r.name, author, agent })).id;
     const busy = (await this.records("tasks")).find((t) => t.env === target && t.recipe?.id === r.id && (t.status === "queued" || t.status === "working"));
     if (busy) return { task: busy, env: target, already: true };
-    const task = await this.addTask({ env: target, prompt: `${r.name}${v.status === "testing" ? ` (testing v${v.n})` : ""}`, author, runner, recipe: { id: r.id, n: v.n, name: r.name } });
+    const task = await this.addTask({ env: target, prompt: `${r.name}${v.status === "testing" ? ` (testing v${v.n})` : ""}`, author, runner, agent, recipe: { id: r.id, n: v.n, name: r.name } });
     return { task, env: target, already: false };
   }
   // how a recipe is doing: runs, and what became of their branches

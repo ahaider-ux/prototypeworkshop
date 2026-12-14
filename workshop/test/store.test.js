@@ -483,3 +483,108 @@ test("activity: a branch of a prototype says it came from Main, as the canvas ca
   assert.ok(texts.includes('Branched "Even denser" from "Denser"'), texts.join(" / "));
   assert.ok(sub.id);
 });
+
+test("shared with the team: comments and the activity log move out of .workshop, and nothing is lost", async () => {
+  const root = await tmp();
+  const s0 = await Store.open(root);
+  const env = await s0.createEnv({ html: HTML });
+  // a workspace from before: both lived in .workshop/, where a teammate never saw them
+  const old = path.join(root, ".workshop", "comments");
+  await fsp.mkdir(old, { recursive: true });
+  const c = (id, text, at, more = {}) => ({ id, env: env.id, board: null, x: 1, y: 2, selector: null, text, author: "Ada", parent: null, resolved: false, createdAt: at, ...more });
+  await fsp.writeFile(path.join(old, "c-old-1.json"), JSON.stringify(c("c-old-1", "Only in the old place", "2026-01-01T10:00:00.000Z")));
+  await fsp.writeFile(path.join(old, "c-old-2.json"), JSON.stringify(c("c-old-2", "Edited here since", "2026-01-01T10:00:00.000Z", { updatedAt: "2026-01-03T10:00:00.000Z" })));
+  await fsp.writeFile(path.join(root, "comments", "c-old-2.json"), JSON.stringify(c("c-old-2", "A teammate's older copy", "2026-01-01T10:00:00.000Z")));
+  await fsp.writeFile(path.join(old, "c-old-3.json"), JSON.stringify(c("c-old-3", "Stale copy", "2026-01-01T10:00:00.000Z")));
+  await fsp.writeFile(path.join(root, "comments", "c-old-3.json"), JSON.stringify(c("c-old-3", "Newer, already shared", "2026-01-01T10:00:00.000Z", { updatedAt: "2026-01-02T10:00:00.000Z" })));
+  const line = (at, text) => JSON.stringify({ at, kind: "message", text, env: env.id, by: "Ada", ref: null });
+  await s0.log({ kind: "message", text: "Already shared", env: env.id, by: "Ben" });
+  await fsp.writeFile(path.join(root, ".workshop", "activity.jsonl"), [line("2020-01-01T10:00:00.000Z", "From before"), line("2020-01-02T10:00:00.000Z", "Also from before")].join("\n") + "\n");
+
+  const s = await Store.open(root);
+  const texts = Object.fromEntries((await s.records("comments")).map((x) => [x.id, x.text]));
+  assert.deepEqual(texts, { "c-old-1": "Only in the old place", "c-old-2": "Edited here since", "c-old-3": "Newer, already shared" }, "every comment is there, and the later edit of one that was in both places");
+  assert.deepEqual((await fsp.readdir(path.join(root, "comments"))).sort(), ["c-old-1.json", "c-old-2.json", "c-old-3.json"]);
+  await assert.rejects(() => fsp.stat(old), "the old folder is gone once it's empty");
+  await assert.rejects(() => fsp.stat(path.join(root, ".workshop", "activity.jsonl")));
+  const log = await s.activity();
+  assert.deepEqual(log.map((e) => e.text), ["From before", "Also from before", "Already shared"], "the old lines joined the shared log, in order of time; none dropped, none doubled");
+  // new ones are written to the shared part, and opening again changes nothing
+  const made = await s.addComment({ env: env.id, x: 3, y: 4, text: "After the move" });
+  assert.ok(await fsp.stat(path.join(root, "comments", `${made.id}.json`)));
+  const before = [await fsp.readFile(path.join(root, "activity.jsonl"), "utf8"), (await fsp.readdir(path.join(root, "comments"))).sort()];
+  const again = await Store.open(root);
+  assert.deepEqual([await fsp.readFile(path.join(root, "activity.jsonl"), "utf8"), (await fsp.readdir(path.join(root, "comments"))).sort()], before);
+  assert.equal((await again.records("comments")).length, 4);
+  await again.deleteComment(made.id);
+  assert.equal((await again.records("comments")).length, 3);
+  // this computer's own records stay where they were
+  const t = await again.addTask({ env: env.id, prompt: "x" });
+  assert.ok(await fsp.stat(path.join(root, ".workshop", "tasks", `${t.id}.json`)));
+});
+
+test("activity: lines that met through git read in order of time, each once", async () => {
+  const s = await Store.open(await tmp());
+  const line = (at, text) => JSON.stringify({ at, kind: "message", text, env: null, by: "Ada", ref: null });
+  // a union merge puts one side's lines after the other's, and can leave a line in twice
+  const lines = [line("2026-03-02T10:00:00.000Z", "second"), line("2026-03-04T10:00:00.000Z", "fourth"), line("2026-03-01T10:00:00.000Z", "first"), line("2026-03-03T10:00:00.000Z", "third"), line("2026-03-02T10:00:00.000Z", "second"), "<<<<<<< not json", ""];
+  await fsp.writeFile(s.activityFile, lines.join("\n") + "\n");
+  assert.deepEqual((await s.activity()).map((e) => e.text), ["first", "second", "third", "fourth"]);
+  assert.deepEqual((await s.activity({ since: "2026-03-02T10:00:00.000Z" })).map((e) => e.text), ["third", "fourth"]);
+  assert.deepEqual((await s.activity({ limit: 2 })).map((e) => e.text), ["third", "fourth"]);
+});
+
+test("every space carries the rules for git: this computer's state stays out, the activity log merges", async () => {
+  const root = await tmp();
+  await fsp.writeFile(path.join(root, ".gitignore"), "dist/"); // someone's own rules, no newline at the end
+  const s = await Store.open(root);
+  assert.equal(await fsp.readFile(path.join(root, ".gitignore"), "utf8"), "dist/\n# this computer's own state: versions, trash, tasks, share links\n.workshop/\n");
+  assert.match(await fsp.readFile(path.join(root, ".gitattributes"), "utf8"), /^activity\.jsonl merge=union$/m);
+  await Store.open(root);
+  assert.equal((await fsp.readFile(path.join(root, ".gitignore"), "utf8")).match(/\.workshop\//g).length, 1, "written once");
+  assert.equal(s.activityFile, path.join(root, "activity.jsonl"));
+  // a folder of Atelier's own can't be linked as a prototype
+  await assert.rejects(() => s.linkEnv("comments"), /isn't in this space/);
+});
+
+test("agents are marked: an agent's records say so, a person's carry no such key, and only `true` counts", async () => {
+  const s = await Store.open(await tmp());
+  const e = await s.createEnv({ html: HTML, author: "Ada" });
+  // a person
+  const mine = await s.addComment({ env: e.id, x: 1, y: 2, text: "Too tight", author: "Ada" });
+  const note = await s.addItem({ type: "note", env: e.id, x: 0, y: 0, text: "Mine", agent: true }, "Ada"); // a field in what the page sent is not the caller's word
+  await s.log({ kind: "message", text: "Leave the sidebar", by: "Ada" });
+  assert.equal("agent" in mine, false);
+  assert.equal("agent" in note, false);
+  // Guard: anything but the boolean itself is a person
+  for (const v of ["true", 1, "yes", {}, [], null, undefined, false]) {
+    assert.equal("agent" in (await s.log({ kind: "update", text: `as ${JSON.stringify(v)}`, by: "Mallory", agent: v })), false, JSON.stringify(v));
+    assert.equal("agent" in (await s.addComment({ env: e.id, x: 1, y: 1, text: "x", author: "Mallory", agent: v })), false, JSON.stringify(v));
+    assert.equal("agent" in (await s.addItem({ type: "note", env: e.id, x: 0, y: 0, text: "x" }, "Mallory", v)), false, JSON.stringify(v));
+  }
+  assert.ok((await s.activity()).every((x) => !("agent" in x)), "nothing so far was an agent's");
+
+  // an agent: the comment, its line in the log, what it puts on the canvas, the branch it makes
+  const reply = await s.addComment({ env: e.id, parent: mine.id, text: "Fixed", author: "Claude Code", agent: true });
+  assert.equal(reply.agent, true);
+  assert.equal((await s.record("comments", reply.id)).agent, true, "kept in the shared file");
+  await s.updateComment(mine.id, { resolved: true }, "Claude Code", true);
+  const pinned = await s.addItem({ type: "note", env: e.id, x: 0, y: 0, text: "From an agent" }, "Claude Code", true);
+  assert.equal((await s.item(pinned.id)).agent, true);
+  const frame = await s.addFrame(e.id, { name: "Step 2", author: "Claude Code", agent: true });
+  assert.equal(frame.agent, true);
+  const br = await s.branchEnv(e.id, { name: "Denser", author: "Claude Code", agent: true });
+  assert.ok((await s.items()).filter((i) => i.env === br.id).every((i) => i.agent === true), "its boards are the agent's too");
+  await s.log({ kind: "update", text: "Working on the header", by: "Claude Code", agent: true });
+  const t = await s.addTask({ env: br.id, prompt: "Make it denser", author: "Ada" });
+  await s.updateTask(t.id, { status: "working", claimedBy: "Claude Code" });
+  await s.updateTask(t.id, { status: "done", reply: "Done" });
+  const log = await s.activity();
+  const agents = log.filter((x) => x.agent === true).map((x) => x.kind);
+  assert.deepEqual(agents, ["comment", "comment", "frame", "branch", "update", "start", "done"], "the reply, the resolve, the frame, the branch, the update, and taking and finishing a request");
+  assert.ok(log.filter((x) => x.by === "Claude Code").every((x) => x.agent === true));
+  assert.ok(log.filter((x) => x.by === "Ada").every((x) => !("agent" in x)), "Ada's request and comment are a person's");
+  // a person editing an agent's note doesn't make it theirs, or the other way round
+  assert.equal((await s.updateItem(pinned.id, { text: "Edited by Ada" }, "Ada")).agent, true);
+  assert.equal("agent" in (await s.updateItem(note.id, { text: "Edited" }, "Claude Code", true)), false);
+});

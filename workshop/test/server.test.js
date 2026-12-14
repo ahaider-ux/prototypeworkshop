@@ -6,6 +6,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { startServer, injectHtml } from "../src/server.js";
+import { Store } from "../src/store.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const tmp = () => fsp.mkdtemp(path.join(os.tmpdir(), "workshop-"));
@@ -289,5 +290,115 @@ test("fonts: served from a craft-fonts checkout by fixed name only, a 404 withou
   } finally {
     await srv.close();
     await bare.close();
+  }
+});
+
+test("who is who: a name from me.json, else git's, else You; it signs what the person writes", async () => {
+  const meFile = path.join(await tmp(), "atelier", "me.json");
+  const srv = await startServer({ workspace: await tmp(), port: 0, quiet: true, agent: false, me: meFile });
+  const post = async (name) => {
+    const r = await fetch(`${srv.url}/api/me`, { method: "POST", headers: H, body: JSON.stringify({ name }) });
+    return { status: r.status, body: await r.json() };
+  };
+  try {
+    const start = await (await fetch(`${srv.url}/api/me`)).json();
+    assert.ok(["git", "default"].includes(start.from) && start.name.length >= 1 && start.name.length <= 40, JSON.stringify(start));
+    if (start.from === "default") assert.equal(start.name, "You");
+    assert.deepEqual((await (await fetch(`${srv.url}/api/workspace`)).json()).me, start);
+
+    assert.equal((await fetch(`${srv.url}/api/me`, { method: "POST", body: JSON.stringify({ name: "Mallory" }) })).status, 403, "a change needs the header");
+    for (const bad of ["", "   ", "\n\t", "x".repeat(41), null, undefined]) {
+      const r = await post(bad);
+      assert.deepEqual([r.status, r.body.error], [400, "bad_name"], JSON.stringify(bad));
+    }
+    await assert.rejects(() => fsp.stat(meFile), "a refused name saves nothing");
+    const saved = await post("  Ada \n Lovelace  ");
+    assert.deepEqual([saved.status, saved.body], [200, { name: "Ada Lovelace", from: "saved" }]);
+    assert.deepEqual(JSON.parse(await fsp.readFile(meFile, "utf8")), { name: "Ada Lovelace" });
+    assert.deepEqual(await (await fetch(`${srv.url}/api/me`)).json(), { name: "Ada Lovelace", from: "saved" });
+    assert.deepEqual((await (await fetch(`${srv.url}/api/workspace`)).json()).me, { name: "Ada Lovelace", from: "saved" });
+
+    // shared records carry the name
+    const env = await (await fetch(`${srv.url}/api/envs`, { method: "POST", headers: H, body: JSON.stringify({ html: HTML }) })).json();
+    assert.equal(env.author, "Ada Lovelace");
+    const c = await (await fetch(`${srv.url}/api/comments`, { method: "POST", headers: H, body: JSON.stringify({ env: env.id, x: 1, y: 2, text: "Hello" }) })).json();
+    assert.equal(c.author, "Ada Lovelace");
+    const note = await (await fetch(`${srv.url}/api/canvas/items`, { method: "POST", headers: H, body: JSON.stringify({ type: "note", env: env.id, x: 0, y: 0, text: "A note" }) })).json();
+    assert.equal(note.author, "Ada Lovelace");
+    await fetch(`${srv.url}/api/activity`, { method: "POST", headers: H, body: JSON.stringify({ text: "Leave the sidebar alone" }) });
+    const log = await (await fetch(`${srv.url}/api/activity`)).json();
+    assert.deepEqual(log.map((e) => [e.kind, e.by]), [["comment", "Ada Lovelace"], ["message", "Ada Lovelace"]]);
+    // a name can't be forged from the request
+    const forged = await (await fetch(`${srv.url}/api/comments`, { method: "POST", headers: H, body: JSON.stringify({ env: env.id, x: 1, y: 2, text: "Hi", author: "Someone else" }) })).json();
+    assert.equal(forged.author, "Ada Lovelace");
+    // a comment made on the canvas is in the shared part of the space
+    assert.ok(await fsp.stat(path.join(srv.store.root, "comments", `${c.id}.json`)));
+  } finally {
+    await srv.close();
+  }
+});
+
+test("comments and activity written by another process (a pull, a harness) reach the event stream", async () => {
+  const srv = await startServer({ workspace: await tmp(), port: 0, quiet: true, agent: false, me: path.join(await tmp(), "me.json") });
+  try {
+    const env = await srv.store.createEnv({ html: HTML });
+    const seen = [];
+    const ctl = new AbortController();
+    const rd = fetch(`${srv.url}/api/events`, { signal: ctl.signal }).then(async (r) => {
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        seen.push(dec.decode(value));
+      }
+    }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 400));
+    const other = await Store.open(srv.store.root); // the same space, opened by someone else
+    await other.addComment({ env: env.id, x: 1, y: 1, text: "From outside", author: "Ben" });
+    await other.addRecipe({ name: "Theirs", prompt: "Do it" }, "Ben");
+    await new Promise((r) => setTimeout(r, 500));
+    ctl.abort();
+    await rd;
+    const all = seen.join("");
+    for (const kind of ["comments", "activity", "recipes"]) assert.match(all, new RegExp(`"kind":"${kind}"`), kind);
+  } finally {
+    await srv.close();
+  }
+});
+
+test("agents are marked: nothing sent over HTTP can say a person's record is an agent's, and an agent's comes back marked", async () => {
+  const srv = await startServer({ workspace: await tmp(), port: 0, quiet: true, agent: false, me: path.join(await tmp(), "me.json") });
+  const u = srv.url;
+  const send = async (method, route, body) => (await fetch(`${u}/api/${route}`, { method, headers: H, body: JSON.stringify(body) })).json();
+  const get = async (route) => (await fetch(`${u}/api/${route}`)).json();
+  try {
+    await send("POST", "me", { name: "Ada" });
+    const env = await send("POST", "envs", { html: HTML });
+    // a page claims to be an agent on everything it writes
+    const c = await send("POST", "comments", { env: env.id, x: 1, y: 2, text: "Too tight", agent: true, author: "Claude Code" });
+    assert.deepEqual([c.author, "agent" in c], ["Ada", false]);
+    assert.equal("agent" in JSON.parse(await fsp.readFile(path.join(srv.store.commentsDir, `${c.id}.json`), "utf8")), false, "nor in the shared file");
+    await send("PATCH", `comments/${c.id}`, { resolved: true, agent: true });
+    const note = await send("POST", "canvas/items", { type: "note", env: env.id, x: 0, y: 0, text: "", agent: true });
+    await send("PATCH", `canvas/items/${note.id}`, { text: "A first note", agent: true });
+    const msg = await send("POST", "activity", { text: "Leave the sidebar alone", agent: true });
+    assert.equal("agent" in msg, false);
+    assert.equal("agent" in note, false);
+    const mine = await get("activity");
+    assert.deepEqual(mine.map((e) => [e.kind, e.by, "agent" in e]), [["comment", "Ada", false], ["comment", "Ada", false], ["note", "Ada", false], ["message", "Ada", false]]);
+    assert.ok((await get("comments")).every((x) => !("agent" in x)) && (await get("canvas/items")).every((x) => !("agent" in x)));
+
+    // what an agent wrote (through the MCP server, on the same files) comes back marked
+    const { callTool } = await import("../src/mcp.js");
+    await callTool(srv.store, "reply_comment", { id: c.id, text: "Loosened it" }, { client: "Claude Code" });
+    await callTool(srv.store, "post_update", { text: "Working on the header", env: env.id }, { client: "Claude Code" });
+    await callTool(srv.store, "add_note", { env: env.id, text: "Check the header" }, { client: "Claude Code" });
+    const comments = await get("comments");
+    assert.deepEqual(comments.map((x) => [x.author, x.agent]), [["Ada", undefined], ["Claude Code", true]]);
+    assert.deepEqual((await get("activity")).slice(4).map((e) => [e.kind, e.by, e.agent]), [["comment", "Claude Code", true], ["update", "Claude Code", true]]);
+    assert.deepEqual((await get("canvas/items")).filter((i) => i.type === "note").map((i) => [i.author, i.agent]), [["Ada", undefined], ["Claude Code", true]]);
+  } finally {
+    await srv.close();
   }
 });

@@ -89,11 +89,12 @@ line, `node bin/workshop.js connect ~/Projects/app` does the same.
 - **In place.** Prototypes stay where they are and show *In place* in the Page panel. Edits to the
   files (from your editor, an agent or a merge) show up live, and merging a branch writes the real
   files. Atelier saves a version before every agent run, merge and restore.
-- **Atelier's own data** (branches, versions, notes, design overrides, recipes) goes in a hidden
-  `.atelier` folder inside the connected folder. Add it to your `.gitignore`, or commit it to
-  share branches and notes with your team (its own `.gitignore` keeps this computer's versions
-  and tasks out). Design overrides stay in `.atelier`, never in your files,
-  until you merge them into the code yourself.
+- **Atelier's own data** (branches, versions, notes, comments, design overrides, recipes) goes in
+  a hidden `.atelier` folder inside the connected folder. Commit it to share branches, notes and
+  comments with your team (see **Share a space with git**; its own `.gitignore` keeps this
+  computer's versions and tasks out), or add it to your `.gitignore` to keep it to yourself.
+  Design overrides stay in `.atelier`, never in your files, until you merge them into the code
+  yourself.
 - **Switching.** Your spaces are listed at the top of the Atelier menu; pick one to open it. The
   list is kept in `~/.atelier/spaces.json` (or `$ATELIER_HOME`). `workshop serve`, `workshop mcp`
   and the other commands open the space you last used unless you pass `--workspace`, and a
@@ -115,13 +116,59 @@ workspace/
   canvas/<id>.json           what's on the canvas: boards (a prototype at a screen), and the notes,
                              highlights, arrows and drawings made on each page
   recipes/<id>.json          shared recipes: versioned instructions agents run on a branch
-  .workshop/                 this computer's own state (not committed): versions, trash, tasks,
-                             comments, share links, the current selection, agent heartbeats
+  comments/<id>.json         comments pinned on screens, and their replies: one file each
+  activity.jsonl             what people and agents did, one line each
+  .gitignore                 keeps .workshop/ out of git
+  .gitattributes             activity.jsonl merge=union: when two people's logs meet, git keeps
+                             both sides' lines
+  .workshop/                 this computer's own state (never committed): versions, trash, tasks,
+                             share links, the current selection, agent heartbeats, board pictures
 ```
+
+Everything outside `.workshop/` is the shared part: it is what a team commits and syncs. A
+workspace from before comments and the activity log were shared has them moved out of `.workshop/`
+the first time it opens.
 
 A branch folder starts with just `env.json` and `overrides.css`: files it hasn't changed are read
 from its parent, so branching a 6 MB prototype takes no time and no space. Any change to these
 files — from the canvas, an editor or an agent — reaches every open canvas.
+
+## Share a space with git
+
+A team runs Atelier on their own computers and shares a space through git. Git carries the whole
+space as it is on disk. Atelier's branches stay what they are, folders under `envs/`: they are not
+git branches, and a sync works on whichever git branch the folder is on.
+
+```bash
+node bin/workshop.js sync                      # commit, pick up the team's work, send yours
+node bin/workshop.js clone <url> [folder]      # join: clone the team's repository and open it
+```
+
+- **Sync** does four things in order. It stages what Atelier manages and nothing else: the shared
+  part of the space, and each linked prototype's folder without its dot files and `node_modules`.
+  Anything else in the repository, staged or not, is left exactly as it is. It commits that as
+  you, the person git knows, with a plain message that names the prototypes and branches that
+  changed (`Atelier: update Libra — Fourth Age`). It fetches and merges the team's work. It
+  pushes; the first push goes to `origin` and remembers the branch.
+- **Nothing is forced, rebased or reset.** When you and someone else changed the same file, the
+  merge is undone and the reply names the files and who else changed them. Your work is still
+  committed on your computer and theirs is still on the remote. Settle those files in git
+  (`git pull` shows both versions), then sync again. Comments, canvas items and recipes are one
+  file each, so two people adding them never collide, and the activity log keeps both sides.
+- **Starting.** A space whose folder isn't in a repository yet becomes one (`git init`), with
+  `origin` set to the address you give. Addresses are `https://…`, `ssh://…`, `git@host:path` or a
+  folder's full path, without a password or token in them: sign in to git on your computer
+  instead (a credential helper or an SSH key). Git is never asked to prompt, so a remote that
+  wants a password fails at once and says so.
+- **Joining.** Clone goes into a new or empty folder, then opens the space it finds there: the
+  folder itself, or an Atelier workspace a few levels down in a bigger repository.
+- **Your name.** What you write that the team sees (comments, notes, the activity log, who
+  started a branch) carries your name: the one you set in Atelier (kept in `~/.atelier/me.json`),
+  else git's `user.name`, else "You". It goes nowhere else.
+
+The API is `GET /api/sync` (where things stand), `POST /api/sync`, `/api/sync/init`,
+`/api/sync/remote`, `/api/sync/fetch` and `/api/spaces/clone`, and `GET`/`POST /api/me` for the
+name. Agents have `sync_status` and `sync_space`, and sync only when you ask them to.
 
 ## Finding your way
 
@@ -230,6 +277,8 @@ request, pinned to that element (from Main it works on a new branch).
   the tick (the next comment opens), and use … to send the thread to an agent, copy it, show the
   element or delete it. Replies can be deleted one by one.
 - Unread threads are marked in the Notes tab, and comments, replies and resolves show in Activity.
+- Comments are part of the shared space (`comments/`, one file each), so a teammate sees them
+  after a sync, signed with your name.
 
 ## Bring in work from anywhere
 
@@ -256,7 +305,11 @@ recipes, agents starting and finishing work (with their replies), branches, merg
 reason), frames, notes, links and pictures. Post a message there for everyone, for example
 "Agents: leave the sidebar alone today". Agents read the recent activity before they start (it's
 in their brief and in `get_activity`) and post their own updates with `post_update`, so several
-Claude sessions on one prototype know what the others are doing.
+Claude sessions on one prototype know what the others are doing. The log is part of the shared
+space (`activity.jsonl`), so after a sync you see what your teammates and their agents did too,
+in order of time. What an agent wrote (an activity line, a comment or reply, a note or frame) is
+saved with `agent: true`, so a teammate and an agent with similar names are never mixed up. Only
+Atelier sets it, for what arrives through the agent tools; a page can't mark a person's words.
 
 ## Frames
 
@@ -354,7 +407,7 @@ notes, highlights and arrows), `place_screen`, `add_note`, `create_branch`, `rev
 `fork_environment`, `update_environment`, `set_style`, `set_text`, `save_version`, `list_versions`,
 `restore_version`, `screenshot`, `list_tasks`, `take_task`, `update_task`, `list_comments`,
 `reply_comment`, `resolve_comment`, `list_recipes`, `run_recipe`, `update_brief`, `add_frame`,
-`get_activity`, `post_update`.
+`get_activity`, `post_update`, `sync_status`, `sync_space` (only when you ask for a sync).
 
 ### Run requests automatically
 
@@ -403,9 +456,10 @@ its screens, states and variants for the inspector:
 node bin/workshop.js help
 ```
 
-`serve`, `mcp`, `list`, `import <file.html | folder>`, `fork <env>`, `version <env>`,
-`restore <env> <n>`, `screenshot <env>`, `tasks`, `selection`, `agent`. Every command takes
-`--workspace <dir>` (or `$WORKSHOP_DIR`).
+`serve`, `mcp`, `connect <folder>`, `sync`, `clone <url> [folder]`, `list`,
+`import <file.html | folder>`, `fork <env>`, `version <env>`, `restore <env> <n>`,
+`screenshot <env>`, `tasks`, `selection`, `agent`. Every command takes `--workspace <dir>` (or
+`$WORKSHOP_DIR`).
 
 ## Safety
 
@@ -418,6 +472,11 @@ node bin/workshop.js help
   their elements. Only add prototypes you trust, as you would with a local dev server.
 - File paths from requests and agents are resolved inside their environment folder; `..` and dot
   files are refused. Uploads, logs, versions and selections are size-capped.
+- Git is run as a program with a list of arguments, never through a shell. A remote's address has
+  to be one of four plain shapes (no `ext::`, no `file://`, nothing starting with `-`, no password
+  in it), a password found in an address set by hand is never shown, git can't stop to prompt,
+  every call has a time limit, and only Atelier's own paths are ever staged. `.workshop/` is
+  ignored and never committed.
 
 ## Tests
 

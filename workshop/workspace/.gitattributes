@@ -1,0 +1,2 @@
+# everyone adds to the activity log: keep both sides' lines when two copies meet
+activity.jsonl merge=union

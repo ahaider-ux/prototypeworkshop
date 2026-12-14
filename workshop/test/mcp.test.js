@@ -48,6 +48,9 @@ test("MCP: a harness lists, forks, styles and takes canvas requests", async () =
     assert.equal(init.result.serverInfo.name, "atelier");
     const tools = await c.call("tools/list", {});
     assert.ok(tools.result.tools.length >= 15);
+    const sync = tools.result.tools.filter((t) => t.name.startsWith("sync_"));
+    assert.deepEqual(sync.map((t) => t.name), ["sync_status", "sync_space"]);
+    assert.match(sync[1].description, /only when the designer asks/, "an agent doesn't publish the designer's work on its own");
     const tx = (r) => r.result.content[0].text;
 
     const list = JSON.parse(tx(await c.call("tools/call", { name: "list_environments", arguments: {} })));
@@ -191,4 +194,43 @@ test("MCP: read_frame falls back to the last drawing of a screen, and says so", 
   const onBranch = await read(bb.id);
   assert.match(onBranch, new RegExp(`"note":"Drawn for ${main.id}, which this page branched from`));
   assert.match(onBranch, /<p class="t">Hi<\/p>/);
+});
+
+test("MCP: what an agent writes is marked as an agent's, in the files the team shares", async () => {
+  const ws = await fsp.mkdtemp(path.join(os.tmpdir(), "workshop-"));
+  const store = await Store.open(ws);
+  const env = await store.createEnv({ html: HTML, author: "Ada" });
+  const pin = await store.addComment({ env: env.id, x: 1, y: 2, text: "Too small", author: "Ada" });
+  await store.log({ kind: "message", text: "Agents: leave the sidebar alone", by: "Ada" });
+  const c = client(ws);
+  try {
+    await c.call("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "claude-code", version: "1" }, capabilities: {} });
+    const call = async (name, args) => c.call("tools/call", { name, arguments: args });
+    await call("post_update", { text: "Starting on the type scale", env: env.id });
+    await call("reply_comment", { id: pin.id, text: "Made it 16px" });
+    await call("resolve_comment", { id: pin.id });
+    await call("add_note", { env: env.id, text: "Check the heading" });
+    await call("add_frame", { env: env.id, name: "Step 2", width: 390, height: 844 });
+    const br = JSON.parse((await call("create_branch", { env: env.id, name: "Bigger type" })).result.content[0].text);
+
+    // activity: every line the agent caused, and none of Ada's
+    const log = await store.activity();
+    assert.deepEqual(log.filter((e) => e.agent === true).map((e) => [e.kind, e.by]), [["update", "Claude Code"], ["comment", "Claude Code"], ["comment", "Claude Code"], ["frame", "Claude Code"], ["branch", "Claude Code"]]);
+    assert.deepEqual(log.filter((e) => !("agent" in e)).map((e) => [e.kind, e.by]), [["comment", "Ada"], ["message", "Ada"]]);
+    assert.match(await fsp.readFile(store.activityFile, "utf8"), /"by":"Claude Code","ref":[^\n]*"agent":true/, "written to the shared log, not worked out on reading");
+    // comments: the reply is the agent's; the pin it replied to and resolved is still Ada's
+    const comments = await store.records("comments");
+    assert.deepEqual(comments.map((x) => [x.author, x.agent, x.resolved]), [["Ada", undefined, true], ["Claude Code", true, false]]);
+    // the canvas: its note, its frame and the branch's boards
+    const items = await store.items();
+    const theirs = items.filter((i) => i.author === "Claude Code");
+    assert.deepEqual(theirs.filter((i) => i.env === env.id).map((i) => [i.type, i.name || null, i.agent]), [["note", null, true], ["board", "Step 2", true]]);
+    assert.ok(theirs.some((i) => i.env === br.id) && theirs.every((i) => i.agent === true));
+    assert.ok(items.filter((i) => i.author === "Ada").every((i) => !("agent" in i)));
+    // and another agent reading the log can tell them apart
+    const read = JSON.parse((await call("get_activity", {})).result.content[0].text);
+    assert.deepEqual(read.filter((e) => e.kind === "message" || e.kind === "update").map((e) => [e.by, e.agent]), [["Ada", undefined], ["Claude Code", true]]);
+  } finally {
+    await c.close();
+  }
 });

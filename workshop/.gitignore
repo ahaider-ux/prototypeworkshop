@@ -1,6 +1,10 @@
-# Local Workshop state: versions, trash, tasks, comments, share links, selection, heartbeats.
-# It belongs to one computer; the prototypes themselves (workspace/envs/) are committed.
+# Local Workshop state: versions, trash, tasks, share links, selection, heartbeats.
+# It belongs to one computer; everything else in workspace/ (prototypes, canvas, recipes, comments,
+# the activity log) is shared and committed.
 workspace/.workshop/
 node_modules/
 *.png
 !ui/**/*.png
+# pictures that are part of the shared space: a prototype's own, and ones dropped on the canvas
+!workspace/envs/**/*.png
+!workspace/canvas/assets/*.png

@@ -16,6 +16,8 @@ import { screenshot, screenshotAvailable } from "./screenshot.js";
 import { watchTree } from "./watch.js";
 import { spaceRoots, readSpaces, rememberSpace, forgetSpace, checkFolder, listFolder, SpaceError } from "./spaces.js";
 import { injectHtml } from "./inject.js";
+import { syncStatus, syncNow, syncFetch, syncInit, setRemote, cloneSpace } from "./sync.js";
+import { identity, meFile } from "./me.js";
 
 export { injectHtml } from "./inject.js";
 
@@ -47,8 +49,10 @@ function lanAddress() {
 }
 
 // spaces: the file listing this computer's spaces (null keeps the server on one workspace, as in tests)
-export async function startServer({ workspace, port = 4600, host = "127.0.0.1", quiet = false, agent = true, spaces = null, fontsDir = defaultFontsDir() } = {}) {
+// me: the file holding the name of the person at this computer (src/me.js)
+export async function startServer({ workspace, port = 4600, host = "127.0.0.1", quiet = false, agent = true, spaces = null, fontsDir = defaultFontsDir(), me = meFile() } = {}) {
   let store = await Store.open(workspace);
+  const person = identity(me);
   const clients = new Set();
   // Recipes that run when notes are added: only on a branch page (main never changes on its own),
   // only after the designer pauses (Guard: one run per burst of marks, not one per stroke), and
@@ -94,7 +98,8 @@ export async function startServer({ workspace, port = 4600, host = "127.0.0.1", 
       if (runner?.current) throw new SpaceError("An agent is still working in this space. Wait for it to finish, or stop it, then switch.", 409);
       const { root } = spaceRoots(folder);
       const next = await Store.open(root);
-      const found = find ? await next.findPrototypes({ author: "You" }) : { added: [], skipped: [] };
+      person.forget(); // git may know them by another name in this folder
+      const found = find ? await next.findPrototypes({ author: (await person.who(next)).name }) : { added: [], skipped: [] };
       await fsp.rm(path.join(store.metaDir, "server.json"), { force: true }).catch(() => {});
       store = next;
       if (runner) runner.store = next;
@@ -206,14 +211,34 @@ export async function startServer({ workspace, port = 4600, host = "127.0.0.1", 
   async function api(req, res, parts, url) {
     const m = req.method;
     const [a, b, c, d] = parts;
-    const me = "You";
+    // the author of what this request writes: shared records carry a real name (src/me.js)
+    const iam = await person.who(store);
+    const me = iam.name;
 
     if (a === "workspace" && !b) {
       if (m === "GET") {
         const [ws, envs, harnesses, items] = await Promise.all([store.workspace(), store.listEnvs(), store.harnesses(), store.items()]);
-        return json(res, 200, { ...ws, envs, items, harnesses, screenshot: await screenshotAvailable(), home: store.home, spaces: !!spaces, share: shareInfo(), cli: { node: process.execPath, bin: path.resolve(HERE, "..", "bin", "workshop.js") } });
+        return json(res, 200, { ...ws, envs, items, harnesses, me: iam, screenshot: await screenshotAvailable(), home: store.home, spaces: !!spaces, share: shareInfo(), cli: { node: process.execPath, bin: path.resolve(HERE, "..", "bin", "workshop.js") } });
       }
       if (m === "PATCH") return json(res, 200, await store.updateWorkspace(await body(req)));
+    }
+    if (a === "me" && !b) {
+      if (m === "GET") return json(res, 200, iam);
+      if (m === "POST") return json(res, 200, await person.save((await body(req)).name));
+    }
+    if (a === "sync") {
+      // Guard: a repository's address, branch and file names are for the editor only: it sends the
+      // header on every request, a page on another site can't (see /api/folders)
+      if (req.headers["x-workshop"] !== "1") return json(res, 403, { error: "forbidden", message: "Missing the x-workshop header" });
+      if (!b && m === "GET") return json(res, 200, await syncStatus(store));
+      if (!b && m === "POST") {
+        const { incoming, ...r } = await syncNow(store, { message: (await body(req)).message });
+        if (r.pulled) await pulled(incoming);
+        return json(res, 200, { ...r, status: await syncStatus(store) });
+      }
+      if (b === "init" && !c && m === "POST") return json(res, 200, await syncInit(store, { remote: (await body(req)).remote || null }));
+      if (b === "remote" && !c && m === "POST") return json(res, 200, await setRemote(store, (await body(req)).url));
+      if (b === "fetch" && !c && m === "POST") return json(res, 200, await syncFetch(store));
     }
     if (a === "canvas" && b === "assets" && !c && m === "POST") return json(res, 201, await store.saveAsset(await raw(req, 20 * 1024 * 1024)));
     if (a === "canvas" && b === "items") {
@@ -333,7 +358,9 @@ export async function startServer({ workspace, port = 4600, host = "127.0.0.1", 
       if (!b && m === "GET") return json(res, 200, await store.records("comments"));
       if (!b && m === "POST") {
         const p = await body(req);
-        const r = await store.addComment({ ...p, author: me });
+        // Guard: who wrote it is the person at this computer, whatever the request says: a page
+        // can't name another author, or mark a person's comment as an agent's
+        const r = await store.addComment({ ...p, author: me, agent: false });
         emit({ kind: "comments" });
         return json(res, 201, r);
       }
@@ -408,6 +435,15 @@ export async function startServer({ workspace, port = 4600, host = "127.0.0.1", 
         const p = await body(req);
         const found = await openSpace(await checkFolder(p.path), { find: p.find !== false });
         return json(res, 201, { ...(await list()), added: found.added.map((e) => ({ id: e.id, name: e.name })), skipped: found.skipped });
+      }
+      if (b === "clone" && m === "POST") {
+        // a teammate joining: clone the team's repository, then open it as a space, as connecting does
+        const p = await body(req);
+        if (runner?.current) throw new SpaceError("An agent is still working in this space. Wait for it to finish, or stop it, then switch.", 409);
+        const made = await cloneSpace(p.url, p.folder);
+        // the team's prototypes are already listed in what was cloned: only look for more when asked
+        const found = await openSpace(await checkFolder(made.space), { find: p.find === true });
+        return json(res, 201, { ...(await list()), folder: made.folder, space: made.space, added: found.added.map((e) => ({ id: e.id, name: e.name })), skipped: found.skipped });
       }
       if (b === "switch" && m === "POST") {
         const folder = await checkFolder((await body(req)).path);
@@ -606,6 +642,36 @@ export async function startServer({ workspace, port = 4600, host = "127.0.0.1", 
   function stopWatching() {
     for (const w of watchers.splice(0)) w.close();
   }
+  // A prototype's env.json arrived or changed from outside (a pull in another process, an agent):
+  // it may be linked to a folder this server hasn't heard of, which needs its own watcher.
+  let relinking = null;
+  const relinkSoon = () => {
+    clearTimeout(relinking);
+    relinking = setTimeout(async () => {
+      try {
+        if (await store.relink()) (stopWatching(), startWatching(), emit({ kind: "envs" }));
+      } catch {}
+    }, 200);
+    relinking.unref?.();
+  };
+  // A sync pulled a teammate's work into the space. The watchers see most of it, but not a
+  // prototype linked for the first time or a folder made a moment ago, so every open canvas is
+  // told outright: the lists, and each prototype whose files changed (their boards reload).
+  async function pulled(files) {
+    if (await store.relink()) (stopWatching(), startWatching());
+    for (const kind of ["envs", "canvas", "comments", "recipes", "activity"]) emit({ kind });
+    const rel = (p) => path.relative(store.home, p).split(path.sep).join("/");
+    const envs = rel(store.envsDir) + "/";
+    const links = [...store.links].map(([id, l]) => [id, rel(l.dir), l.entry]);
+    for (const f of files) {
+      const own = f.startsWith(envs) ? /^([a-z0-9][a-z0-9-]{0,63})\/(.+)$/.exec(f.slice(envs.length)) : null;
+      if (own) queue(`env:${own[1]}`, { kind: "env", id: own[1], files: [own[2]] });
+      for (const [id, dir, entry] of links) {
+        const inside = dir ? (f.startsWith(dir + "/") ? f.slice(dir.length + 1) : null) : f;
+        if (inside && !inside.split("/").some((seg) => seg.startsWith(".")) && (!entry || inside === entry)) queue(`env:${id}`, { kind: "env", id, files: [inside] });
+      }
+    }
+  }
   function startWatching() {
   try {
     watchers.push(
@@ -617,17 +683,21 @@ export async function startServer({ workspace, port = 4600, host = "127.0.0.1", 
         const file = rel.slice(1).join("/");
         if (file.endsWith(".tmp") || /\.(restore|old)-[0-9a-f]+/.test(id)) return; // atomic-write temp files: the rename that follows is the real change
         if (!file) return queue("envs", { kind: "envs" });
+        if (file === "env.json") relinkSoon();
         store.changed();
         queue(`env:${id}`, { kind: "env", id, files: [file] });
       }),
     );
     watchers.push(watchTree(store.canvasDir, (name) => name && !String(name).endsWith(".tmp") && queue("canvas", { kind: "canvas" }), { maxDepth: 0 }));
+    // the shared records a sync brings in from teammates: comments, recipes and the activity log
+    watchers.push(watchTree(store.commentsDir, (name) => name && !String(name).endsWith(".tmp") && queue("comments", { kind: "comments" }), { maxDepth: 0 }));
+    watchers.push(watchTree(store.recipesDir, (name) => name && !String(name).endsWith(".tmp") && queue("recipes", { kind: "recipes" }), { maxDepth: 0 }));
+    watchers.push(watchTree(store.root, (name) => name === "activity.jsonl" && queue("activity", { kind: "activity" }), { maxDepth: 0 }));
     watchers.push(
       watchTree(store.metaDir, (name) => {
         if (!name || String(name).endsWith(".tmp")) return;
         const top = String(name).split("/")[0];
-        if (["tasks", "comments", "harness", "versions"].includes(top)) queue(top, { kind: top });
-        if (top === "activity.jsonl") queue("activity", { kind: "activity" });
+        if (["tasks", "harness", "versions"].includes(top)) queue(top, { kind: top });
         if (top === "tasks" && runner) runner.kick();
       }, { maxDepth: 2, skip: (n) => n === "trash" || n === "files" }),
     );

@@ -9,6 +9,7 @@ import { Store, StoreError } from "./store.js";
 import { taskPrompt } from "./agent.js";
 import { readSpaces, spaceRoots } from "./spaces.js";
 import { screenshot, screenshotAvailable, closeBrowser } from "./screenshot.js";
+import { syncStatus, syncNow } from "./sync.js";
 
 const VERSION = "0.1.0";
 const READ_CAP = 120_000; // Guard: a 5 MB prototype read whole would flood the harness's context
@@ -53,6 +54,8 @@ export const TOOLS = [
   { name: "list_comments", description: "Lists comments pinned on the canvas, with replies. Open ones only unless all is true.", inputSchema: S({ env: str("Only this environment"), all: { type: "boolean" } }) },
   { name: "reply_comment", description: "Replies to a canvas comment.", inputSchema: S({ id: str("Comment id"), text: str("Reply text") }, ["id", "text"]) },
   { name: "resolve_comment", description: "Marks a canvas comment as resolved.", inputSchema: S({ id: str("Comment id") }, ["id"]) },
+  { name: "sync_status", description: "Where this space stands with git, which is how the team shares it: whether its folder is a repository, the branch and remote, how many commits are waiting to be sent and picked up (as of the last fetch), and the files Atelier changed since the last commit. Changes nothing.", inputSchema: S({}) },
+  { name: "sync_space", description: "Syncs this space with the team through git, the same as the Sync button on the canvas: commits what changed in Atelier (only its own files, as the designer), picks up the team's work, and sends this computer's. It publishes the designer's work to everyone, so call it only when the designer asks for a sync, never on your own and never to finish a task. If both sides changed the same file nothing is merged: tell the designer which files the reply names.", inputSchema: S({ message: str("What changed, in a few words, for the commit (optional; Atelier names the prototypes otherwise)") }) },
 ];
 
 const INSTRUCTIONS = `Atelier holds HTML prototypes ("environments") that a designer arranges on a canvas as boards, one per screen.
@@ -64,6 +67,7 @@ Each environment is a folder with index.html; you can edit those files directly 
 - Recipes (list_recipes, run_recipe) are the team's shared instructions for recurring work; each run happens on a branch.
 - Several people and agents can work here at once. Read get_activity before you start; post_update when you start something big, finish, or need the designer.
 - Requests typed on the canvas wait as tasks: take_task, do the work, then update_task with status done and a short reply.
+- The team shares the space through git (sync_status, sync_space). Sync only when the designer asks for it.
 - Try changes on a branch (create_branch); the designer reviews and merges it. A branch reads its parent's files until checkout_branch copies them.
 - Visual tweaks belong in overrides.css (set_style); structure and behaviour in index.html. save_version before big edits.`;
 
@@ -85,6 +89,9 @@ async function serverUrl(store) {
 
 export async function callTool(store, name, a = {}, ctx = {}) {
   const who = ctx.client || "Harness";
+  // everything written through these tools is an agent's work, and says so: a teammate's name
+  // and an agent's are both just names once a space is shared
+  const agent = true;
   switch (name) {
     case "list_environments": {
       const ws = await store.workspace();
@@ -117,11 +124,11 @@ export async function callTool(store, name, a = {}, ctx = {}) {
     case "write_file":
       return text(await store.writeFile(a.env, a.path, a.content ?? ""));
     case "create_environment": {
-      const e = await store.createEnv({ name: a.name, html: a.html, description: a.description || "", author: who, source: { kind: "agent", by: who } });
+      const e = await store.createEnv({ name: a.name, html: a.html, description: a.description || "", author: who, agent, source: { kind: "agent", by: who } });
       return text({ id: e.id, name: e.name, folder: store.filesDir(e.id) });
     }
     case "create_branch": {
-      const e = await store.branchEnv(a.env, { name: a.name, author: who });
+      const e = await store.branchEnv(a.env, { name: a.name, author: who, agent });
       return text({ id: e.id, name: e.name, folder: store.filesDir(e.id), parent: e.parent, note: "The branch reads its parent's files until you edit one or call checkout_branch." });
     }
     case "checkout_branch":
@@ -131,7 +138,7 @@ export async function callTool(store, name, a = {}, ctx = {}) {
     case "merge_branch": {
       const take = {};
       for (const k of Array.isArray(a.keep_main) ? a.keep_main : []) take[String(k)] = "main";
-      const r = await store.mergeEnv(a.env, { take, author: who, note: a.note || "" });
+      const r = await store.mergeEnv(a.env, { take, author: who, agent, note: a.note || "" });
       return text({ mergedInto: r.parent.id, applied: r.applied, savedBeforeAs: r.before.n, savedAfterAs: r.after.n });
     }
     case "list_recipes": {
@@ -140,7 +147,7 @@ export async function callTool(store, name, a = {}, ctx = {}) {
       return text(list.map((r) => ({ id: r.id, name: r.name, description: r.description, trigger: r.trigger, production: store.recipeVersion(r).n, versions: r.versions.map((v) => ({ n: v.n, status: v.status, note: v.note })), runs: stats[r.id] })));
     }
     case "run_recipe": {
-      const r = await store.runRecipe(a.recipe, a.env, { version: a.version ?? null, author: who, runner: "harness" });
+      const r = await store.runRecipe(a.recipe, a.env, { version: a.version ?? null, author: who, agent, runner: "harness" });
       return text({ task: r.task.id, env: r.env, already: r.already, next: "Call take_task with this task id to get the brief." });
     }
     case "update_brief": {
@@ -185,28 +192,29 @@ export async function callTool(store, name, a = {}, ctx = {}) {
       return text(`${JSON.stringify(about)}\n\n${html.slice(off, off + len)}${more}`);
     }
     case "place_screen": {
-      const b = await store.addBoard(a.env, { screen: String(a.screen), state: a.state ? String(a.state) : null, author: who });
+      const b = await store.addBoard(a.env, { screen: String(a.screen), state: a.state ? String(a.state) : null, author: who, agent });
       return text({ board: b.id, x: b.x, y: b.y });
     }
     case "add_frame": {
-      const f = await store.addFrame(a.env, { name: a.name, w: a.width || 1440, h: a.height || 900, author: who });
+      const f = await store.addFrame(a.env, { name: a.name, w: a.width || 1440, h: a.height || 900, author: who, agent });
       return text({ board: f.id, file: f.file, path: path.join(store.filesDir(a.env), f.file), width: f.w, height: f.h, next: "Write the design into that file. The board updates as you save." });
     }
     case "get_activity": {
       const list = await store.activity({ env: a.env || null, since: a.since || null, limit: 60 });
-      return text(list.length ? list.map((e) => ({ at: e.at, by: e.by, kind: e.kind, env: e.env, text: e.text })) : "Nothing has happened here yet.");
+      // agent: true marks another agent's line; a person's has no such key
+      return text(list.length ? list.map((e) => ({ at: e.at, by: e.by, ...(e.agent === true ? { agent: true } : {}), kind: e.kind, env: e.env, text: e.text })) : "Nothing has happened here yet.");
     }
     case "post_update": {
-      const e = await store.log({ kind: "update", text: a.text, env: a.env || null, by: who });
+      const e = await store.log({ kind: "update", text: a.text, env: a.env || null, by: who, agent });
       return text(e ? "Posted. People see it in the Activity panel; other agents read it in their brief." : "Write something to post.");
     }
     case "add_note": {
       const bounds = await store.boundsOf(a.env);
-      const n = await store.addItem({ type: "note", env: a.env, text: a.text, tone: a.tone || "info", x: bounds ? bounds.x1 + 80 : 0, y: bounds ? bounds.y0 : 0 }, who);
+      const n = await store.addItem({ type: "note", env: a.env, text: a.text, tone: a.tone || "info", x: bounds ? bounds.x1 + 80 : 0, y: bounds ? bounds.y0 : 0 }, who, agent);
       return text({ note: n.id });
     }
     case "fork_environment": {
-      const e = await store.forkEnv(a.env, { name: a.name, version: a.version ?? null, author: who });
+      const e = await store.forkEnv(a.env, { name: a.name, version: a.version ?? null, author: who, agent });
       return text({ id: e.id, name: e.name, folder: store.filesDir(e.id), parent: e.parent });
     }
     case "update_environment": {
@@ -269,10 +277,17 @@ export async function callTool(store, name, a = {}, ctx = {}) {
     }
     case "reply_comment": {
       const c = await store.record("comments", a.id);
-      return text(await store.addComment({ env: c.env, parent: c.id, text: a.text, author: who }));
+      return text(await store.addComment({ env: c.env, parent: c.id, text: a.text, author: who, agent }));
     }
     case "resolve_comment":
-      return text(await store.updateComment(a.id, { resolved: true }));
+      return text(await store.updateComment(a.id, { resolved: true }, who, agent));
+    case "sync_status":
+      return text(await syncStatus(store));
+    case "sync_space": {
+      const { incoming, ...r } = await syncNow(store, { message: a.message });
+      if (r.pulled) await store.relink(); // a teammate's prototypes may have arrived
+      return text({ ...r, pulledFiles: incoming.length });
+    }
     default:
       throw new StoreError("unknown_tool", `No tool called ${name}`);
   }
