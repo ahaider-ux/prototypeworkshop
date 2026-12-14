@@ -27,7 +27,6 @@ export const S = {
   mode: "design", // design | prototype ("Interact": the pointer goes to the page)
   cam: { x: 320, y: 120, z: 0.25 }, // screen = world * z + (x, y)
   leftTab: "file", // file | screens | agents | notes | history
-  rightTab: "design", // design | prototype
   scope: "exact", // element edits: "exact" (this element) or "class" (all like it, like a component)
   showArchived: false,
   showResolved: false,
@@ -100,6 +99,15 @@ export const protoId = () => rootOf(S.page)?.id || null;
 // what a board is called: a frame by its name, a screen by the screen it shows
 export const screenName = (b) => (b?.name ? b.name : b?.screen ? b.screen.replace(/^Settings › /, "Settings · ") : "Start screen");
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// Who wrote something. A space is shared through git, so people have names (S.ws.me is the person
+// at this computer; older records say "You"). A record an agent wrote carries agent: true; older
+// ones don't, so a name that is a connected tool's, or one of the tools' usual names, counts too.
+const TOOL_NAMES = /^(claude code|claude|claude ai|claude desktop|cursor|cursor vscode|codex|codex mcp client|vs code|visual studio code|windsurf|cline|harness|agent)$/i;
+export const isMe = (who) => !who || who === "You" || who === S.ws?.me?.name;
+export const byAgent = (who, rec = null) => rec?.agent === true || (!!who && !isMe(who) && (TOOL_NAMES.test(who) || who === S.ws?.agent?.name || (S.ws?.harnesses || []).some((x) => x.client === who)));
+// the name to show for an author: this person's own records read "You"
+export const whoName = (who) => (isMe(who) ? "You" : who);
 
 // The page an item belongs to. Boards belong to their prototype; annotations carry the page they
 // were made on. Older annotations without one go with the board they sit over.

@@ -117,6 +117,7 @@ export const IC = {
   send: I('<path d="M8 13V3.5M4 7.5l4-4 4 4"/>'),
   version: I('<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/>'),
   restore: I('<path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5V5h2.5"/>'),
+  sync: I('<path d="M3.2 6.8A5 5 0 0 1 12 4.6M12.5 2.2v2.6H9.9M12.8 9.2A5 5 0 0 1 4 11.4M3.5 13.8v-2.6h2.6"/>'),
   cmt: I('<path d="M3 3.5h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-3 2.5v-2.5H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Z"/>'),
   agent: I('<rect x="3" y="4.5" width="10" height="8" rx="2"/><path d="M8 2v2.5M6 8.5v.5M10 8.5v.5M2 8v2M14 8v2"/>'),
   stop: I('<rect x="4.5" y="4.5" width="7" height="7" rx="1.5"/>'),

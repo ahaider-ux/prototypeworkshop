@@ -14,6 +14,7 @@ import { outline } from "./ink.js";
 import { FEATURES, artEl, openLearn } from "./visuals.js";
 import { firstSteps, stepDone } from "./firststeps.js";
 import { changeName, plainValue } from "./names.js";
+import { initSync, openSync, openClone, syncSoon } from "./sync.js";
 
 const store = {
   get(k, d) {
@@ -110,26 +111,12 @@ function renderAll() {
   renderTabs();
   renderSteps();
   renderAsk();
-  renderWho();
   renderAgent();
   if (S.view === "home") return renderHome();
   renderLeft();
   renderRight();
   renderBanner();
   markDirty();
-}
-function renderWho() {
-  const hs = S.ws?.harnesses || [];
-  const w = $("who");
-  w.replaceChildren(h(`<span class="av" title="You">Y</span>`));
-  if (hs.length || S.ws?.agent) {
-    const name = hs[0]?.client || S.ws.agent.name;
-    w.append(h(`<span class="av agent" title="${esc(name)}${hs.length ? " is connected" : " runs requests"}">${esc(name[0])}<span class="on"></span></span>`));
-  } else {
-    const c = h(`<button type="button" class="av u-back" aria-label="Connect your AI tool" data-tip="Connect your AI tool">${IC.plus}</button>`);
-    c.onclick = openConnect;
-    w.append(c);
-  }
 }
 function renderAgent() {
   const ws = S.ws;
@@ -366,6 +353,9 @@ function renderHomeCanvas(rs) {
   // time of day, and what's waiting on you (a way straight into it when something is)
   el.querySelector(".hgreet")?.remove();
   if (lv.key === "space") el.append(homeGreeting(rs));
+  // the cards keep clear of the greeting: it lay over the first row
+  const g = el.querySelector(".hgreet");
+  homeCv.setTop(g ? g.offsetTop + g.offsetHeight + 16 : 0);
 }
 // Home as a grid (ui/browse.js): the same level, as neat cards you can filter and sort.
 let homeGrid = null;
@@ -484,9 +474,10 @@ function markStep(id, { quiet = false } = {}) {
   if (quiet || st.hidden || r.note.next) return;
   toast(r.note.title, r.note.text);
 }
-// On the canvas, above the tools: what to do next, with the button that does it. A toast is gone in
-// seconds and a header is not where the work is; this stays, where the eye is, until the steps are
-// done or hidden. The dots open all five. Home lays the steps out itself, so it isn't shown there.
+// In the editor, at the foot of the left panel: what to do next, with the button that does it. A
+// toast is gone in seconds and a header is not where the work is; this stays until the steps are
+// done or hidden, and leaves the canvas bar to asking and tools. The dots open all five. Home lays
+// the steps out itself, so it isn't shown there.
 function renderSteps() {
   const box = $("cprompt");
   const on = stepsOn() && S.view !== "home";
@@ -500,7 +491,7 @@ function renderSteps() {
   go.textContent = st.next.id === "open" && !roots().length ? "Open the sample" : st.next.cta;
   go.onclick = () => runStep(st.next.id);
   // a step just went by: it says so once
-  if (was && was !== $("stepsN").textContent && !matchMedia("(prefers-reduced-motion: reduce)").matches) box.animate([{ transform: "translateX(-50%) scale(1)" }, { transform: "translateX(-50%) scale(1.04)" }, { transform: "translateX(-50%) scale(1)" }], { duration: 320, easing: "ease-out" });
+  if (was && was !== $("stepsN").textContent && !matchMedia("(prefers-reduced-motion: reduce)").matches) $("stepsN").animate([{ transform: "scale(1)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
   const btn = $("stepsBtn");
   btn.onclick = () => stepsMenu(btn, st, { align: "right", up: true, width: 260 });
 }
@@ -1322,6 +1313,7 @@ function paintPal() {
     { label: "Ask an agent", k: "Action", fn: () => env && fire("ask-agent", {}) },
     { label: "Import HTML", k: "Action", fn: openImport },
     { label: "Connect your AI tool", k: "Action", fn: openConnect },
+    { label: "Sync with the team", k: "Action", fn: openSync },
     { label: "Go home", k: "Action", fn: () => go("home") },
     ...(env ? [{ label: "Zoom to fit", k: "Canvas", fn: () => fit() }, { label: "Show or hide panels", k: "Canvas", fn: toggleUi }] : []),
   ];
@@ -1376,12 +1368,6 @@ function toggleUi() {
   $("frame").classList.toggle("ui-off");
   markDirty();
 }
-// how see-through the floating panels and bars are, like iOS 27's Liquid Glass setting
-const glassPref = () => store.get("ws-glass", "balanced");
-function setGlass(v) {
-  store.set("ws-glass", v);
-  document.documentElement.setAttribute("data-glass", v);
-}
 function wsMenu(anchor = $("wsBtn")) {
   const others = (spaceList || []).filter((x) => !x.current && !x.missing).slice(0, 6);
   // two spaces with one name are told apart by their folder
@@ -1390,8 +1376,9 @@ function wsMenu(anchor = $("wsBtn")) {
     { head: "Spaces" },
     { label: S.ws.name, checked: true, onClick: () => go("home") },
     ...others.map((x) => ({ label: x.name, kbd: where(x), checked: false, onClick: () => switchSpace(x.path) })),
-    ...(S.ws.spaces ? [{ label: "Connect a folder…", icon: IC.folder, onClick: openSpaces }, { label: "Look for new prototypes", icon: IC.restore, onClick: findPrototypes }] : []),
+    ...(S.ws.spaces ? [{ label: "Connect a folder…", icon: IC.folder, onClick: openSpaces }, { label: "Open a team's space…", icon: IC.fork, onClick: openClone }, { label: "Look for new prototypes", icon: IC.restore, onClick: findPrototypes }] : []),
     "-",
+    { label: "Sync with the team", icon: IC.sync, onClick: openSync },
     { label: "Import HTML", icon: IC.upload, onClick: openImport },
     { label: "Connect your AI tool", icon: IC.agent, onClick: openConnect },
     { label: "Copy folder path", icon: IC.copy, onClick: () => copyText(S.ws.home || S.ws.root) },
@@ -1400,9 +1387,6 @@ function wsMenu(anchor = $("wsBtn")) {
     { label: "Play the intro", onClick: () => playIntro({ force: true }) },
     { label: "Show first steps", onClick: () => (store.set(STEPS_KEY, { done: firstSteps(stepsState().done).finished ? [] : stepsState().done, hidden: false }), (homeKey = ""), renderSteps(), S.view === "home" ? renderHome() : (location.hash = "#/")) },
     { label: "Keyboard shortcuts", kbd: "?", onClick: openShortcuts },
-    "-",
-    { head: "Glass" },
-    ...[["clear", "Clear"], ["balanced", "Balanced"], ["frosted", "Frosted"]].map(([v, l]) => ({ label: l, checked: glassPref() === v, onClick: () => setGlass(v) })),
   ], { width: 280 });
 }
 // ---------- bring in work from elsewhere: Figma files, running apps, pictures ----------
@@ -1584,6 +1568,7 @@ function renameWorkspace() {
 }
 
 async function onEvent(ev) {
+  if (ev.kind !== "space") syncSoon(); // something changed on this computer: the Sync button's count follows, once things settle
   if (ev.kind === "space") {
     // another space is open now: start from its Home, without this space's tabs
     store.set("ws-tabs", []);
@@ -1623,7 +1608,7 @@ async function onEvent(ev) {
   if (ev.kind === "versions") return S.page && loadVersions(S.page);
   if (ev.kind === "harness") {
     const ws = await api("workspace").catch(() => null);
-    if (ws) ((S.ws.harnesses = ws.harnesses), renderWho(), renderAgent(), S.view === "proto" && renderLeft());
+    if (ws) ((S.ws.harnesses = ws.harnesses), renderAgent(), S.view === "proto" && renderLeft());
   }
 }
 
@@ -1639,7 +1624,6 @@ async function patchArchived(id, archived) {
 }
 
 async function boot() {
-  document.documentElement.setAttribute("data-glass", glassPref());
   initCanvas();
   initPanels();
   S.tabs = store.get("ws-tabs", []);
@@ -1647,10 +1631,12 @@ async function boot() {
   $("wsBtn").onclick = async () => (spaceList || (await loadSpaces()), wsMenu());
   $("uiShow").onclick = toggleUi;
   $("agentBtn").onclick = openConnect;
+  // Sync: where the space stands with the team's repository. A new name re-reads what was written under the old one.
+  initSync({ nameChanged: () => loadWorkspace().then(() => (renderLeft(), renderRight())) });
   $("bringBtn").onclick = () => fire("bring-in");
   on("bring-in", openBringIn);
   $("shareBtn").onclick = () => openShare(S.page);
-  // Prototype is a mode on the canvas bar; Run (a frame's title, P) opens it on that frame
+  // Prototype: the button at the head of the right panel, Run in a frame's title and P all open it on a frame
   on("prototype", (id) => present(id));
   $("cvScreens").onclick = () => fire("left-tab", "screens");
   $("palIn").oninput = paintPal;
@@ -1788,7 +1774,7 @@ async function boot() {
   setInterval(() => api("workspace").then((ws) => {
     const before = JSON.stringify(S.ws?.harnesses?.map((x) => x.client));
     S.ws.harnesses = ws.harnesses;
-    if (JSON.stringify(ws.harnesses.map((x) => x.client)) !== before) (renderWho(), renderAgent(), S.view === "proto" ? renderLeft() : renderHome());
+    if (JSON.stringify(ws.harnesses.map((x) => x.client)) !== before) (renderAgent(), S.view === "proto" ? renderLeft() : renderHome());
   }).catch(() => {}), 20000);
 }
 

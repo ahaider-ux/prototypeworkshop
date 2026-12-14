@@ -1,61 +1,49 @@
-/* Atelier — a canvas for HTML prototypes. The editor has its own quiet, airy look so the
-   prototype on the canvas is the only thing that looks like a product. Every colour, shadow and
-   radius below is an Atelier token; the prototype's own design system (Libra's, for Fourth Age)
-   lives in the prototype and in the inspector's swatches, never in the editor's chrome.
-   Spacing 2/4/6/8/12/16/24/32 · radii 4/6/8/12/16/99 · 28 and 32 px controls. */
+/* Atelier — Libra's prototype studio. The editor wears Libra's design system (the 2026 tokens and
+   component rules, measured from the Libra app): a grey shell with every region a card on it, ink
+   for the one main action, Fakt for the interface. A prototype's own tokens live in the prototype
+   and in the inspector's swatches. Libra's tokens and marks belong to Libra (see AGENTS.md).
+   Spacing 2/4/6/8/12/16/24/32 · radii 4/6/8/12/16/99 · 32 px controls. */
 
-/* Type: Inter for everything, OFL-1.1 (no handwriting: notes are set like the rest of the app).
-   The files come from a craft-fonts checkout through /fonts/ (src/fonts.js) or from fonts installed on the computer; without either, each falls back
-   to the system faces in its token below. */
-@font-face{font-family:"Atelier Display";font-weight:600;font-display:swap;src:local("Inter SemiBold"),local("Inter-SemiBold"),url(/fonts/inter-semibold.ttf) format("truetype")}
-@font-face{font-family:"Atelier Display";font-weight:700;font-display:swap;src:local("Inter Bold"),local("Inter-Bold"),url(/fonts/inter-bold.ttf) format("truetype")}
-/* Inter as craft-fonts ships it: Regular, SemiBold, Bold. Controls and values are regular (a 500 asks
-   for Regular), headings semibold, the wordmark bold: weight is for hierarchy, not decoration */
-@font-face{font-family:"Atelier Sans";font-weight:400 500;font-display:swap;src:local("Inter"),local("Inter Regular"),local("Inter-Regular"),url(/fonts/inter-regular.ttf) format("truetype")}
-@font-face{font-family:"Atelier Sans";font-weight:600;font-display:swap;src:local("Inter SemiBold"),local("Inter-SemiBold"),url(/fonts/inter-semibold.ttf) format("truetype")}
-@font-face{font-family:"Atelier Sans";font-weight:700;font-display:swap;src:local("Inter Bold"),local("Inter-Bold"),url(/fonts/inter-bold.ttf) format("truetype")}
+/* Type: Fakt for the interface, Ivar Text for the greeting, Geist Mono for data labels. None of
+   their files is committed or served: each shows when it is installed on the computer. Without
+   Fakt the interface is set in Inter (installed, or from a craft-fonts checkout through /fonts/,
+   src/fonts.js), then in the system's faces. */
+@font-face{font-family:"Atelier Sans";font-weight:400;font-display:swap;src:local("Inter"),local("Inter Regular"),local("Inter-Regular"),url(/fonts/inter-regular.ttf) format("truetype")}
+@font-face{font-family:"Atelier Sans";font-weight:500;font-display:swap;src:local("Inter Medium"),local("Inter-Medium")}
 
-/* Shapes: what you press is a pill (icon buttons are circles), what you list is a rounded row (8),
-   what you type in is a soft field (10), what holds things is a sheet (16; panels 20). */
 /* ═══ Tokens ═══ */
-/* Airy: one flat, cool, light canvas behind everything (no gradient); white sheets lifted off
-   it with hairlines and soft shadows; a near-black ink with a little blue in it; one blue, for
-   selection, focus and the one coloured action (sending a request). Colour otherwise only where
-   it means something (a status's light, errors, the pens' ink). After an inspiration the owner
-   pointed to, for its feel; the values are Atelier's own. */
+/* Libra's: surfaces stack shell → base → layer → input, and a surface never equals the one right
+   behind it. Ink is the primary action (no coloured primary); the accent is for information and
+   selection; green and red only where they mean something. Shadows are these tokens and no others. */
 :root{
   color-scheme:light;
-  --text-primary:#12161c;--text-primary-warm:#12161c;--text-secondary:#5a6472;--text-placeholder:#8b95a3;--text-muted:#8b95a3;
-  --text-disabled:#c3cad3;--text-accent:#2f7de1;--text-error:#d92d20;--text-success:#12805c;
-  --bg-shell:#f6f9fc;--bg-base:#f6f9fc;--bg-layer:#ffffff;--bg-input:#ffffff;--bg-hover:rgba(0,0,0,.05);--bg-warm:rgba(0,0,0,.03);--bg-canvas:#eef3f9;
-  --bg-secondary:rgba(0,0,0,.045);--bg-secondary-hover:rgba(0,0,0,.08);--bg-primary:#12161c;--bg-primary-hover:#2a303a;
-  --bg-error:#d92d20;--bg-error-hover:#b42318;--bg-overlay:rgba(18,22,28,.24);--accent-subtle:#e8f1fd;
-  --tag-grey:rgba(0,0,0,.05);--tag-info-bg:#e1edfc;
-  --border-subtle:rgba(0,0,0,.08);--border-default:rgba(0,0,0,.14);--border-white:rgba(255,255,255,.9);
-  --switch-off:#d5dce5;--switch-on:#12161c;--ring-default:rgba(47,125,225,.5);--menu-hover:rgba(0,0,0,.045);
-  --on-primary:#ffffff;--on-accent:#fff;--tip-bg:#12161c;--tip-ink:#ffffff;--knob:#fff;--page:#fff;
+  --text-primary:#161a1b;--text-primary-warm:#251f1a;--text-secondary:#57514b;--text-placeholder:#888989;--text-muted:#8a8079;
+  --text-disabled:#a8abac;--text-accent:#5266ba;--text-error:#c00c30;--text-success:#327b5d;
+  --bg-shell:#f4f4f4;--bg-base:#fafafa;--bg-layer:#ffffff;--bg-input:#f4f4f4;--bg-hover:#e9eaea;--bg-warm:#f6f4f2;
+  --bg-secondary:rgba(218,220,220,.4);--bg-secondary-hover:rgba(168,171,172,.3);--bg-primary:#161a1b;--bg-primary-hover:#2f2b24;
+  --bg-error:#f10937;--bg-error-hover:#c00c30;--bg-overlay:#161a1b66;--accent-subtle:#eef2fb;
+  --tag-grey:rgba(218,220,220,.4);--tag-info-bg:rgba(214,223,250,.4);--tag-success-bg:#89e6b8;
+  --border-subtle:#e9eaea;--border-default:#c8cbcb;--border-white:#ffffff;
+  --switch-off:#dadcdc;--switch-on:#161a1b;--ring-default:#161a1b99;--menu-hover:#f4f4f4;
+  --on-primary:#ffffff;--on-accent:#fff;--tip-bg:#161a1b;--tip-ink:#ffffff;--knob:#fff;--page:#fff;
   --note-bg:#fff6d6;--note-edge:#f1e2a6;
-  --i-paper:#f6f9fc;--i-ink:#12161c;--i-red:#e03131;--i-yellow:#ffd43b;--i-white:#fff;--skel:#eef1f5;--skel-hi:#f8fafc;
-  --sh-sm:0 1px 2px rgba(0,0,0,.05);--sh-card:0 0 0 .5px rgba(0,0,0,.08),0 1px 1px rgba(0,0,0,.04),0 4px 8px -2px rgba(0,0,0,.05),0 18px 36px -12px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.9);--sh-card-hi:0 0 0 .5px rgba(0,0,0,.1),0 2px 3px rgba(0,0,0,.05),0 10px 20px -6px rgba(0,0,0,.08),0 32px 64px -16px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.9);--sh-md:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07),0 0 0 .5px rgba(0,0,0,.07);--sh-field:0 0 0 1px rgba(0,0,0,.1);
-  --sh-btn:0 0 0 1px rgba(0,0,0,.09),0 1px 1px rgba(0,0,0,.03);
-  --sh-chat:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.07),0 0 0 .5px rgba(0,0,0,.08);--sh-modal:0 2px 6px rgba(0,0,0,.04),0 24px 64px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.08);
-  /* controls: flat white with a hairline, and the flat ink pill for the one main action (no gloss) */
-  --raise:#ffffff;
-  --raise-ink:#12161c;--sh-card-inv:0 1px 2px rgba(0,0,0,.08),0 6px 12px -4px rgba(0,0,0,.12),0 22px 44px -14px rgba(0,0,0,.28);--sh-card-inv-hi:0 2px 4px rgba(0,0,0,.1),0 12px 24px -8px rgba(0,0,0,.16),0 36px 72px -18px rgba(0,0,0,.36);
-  --sh-ink:0 1px 2px rgba(0,0,0,.12);--sh-ink-hover:0 1px 2px rgba(0,0,0,.16);
-  --sh-btn-hover:0 0 0 1px rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.05);
-  /* the studio light behind the home: white from above, falling to a soft grey (light, not decoration) */
-  
+  --i-paper:#f4f4f4;--i-ink:#161a1b;--i-red:#e03131;--i-yellow:#ffd43b;--i-white:#fff;--skel:#f4f4f4;--skel-hi:#fafafa;
+  --sh-field:0 0 0 1px rgba(22,26,27,.05);--sh-sm:0 1px 2px rgba(22,26,27,.06);--sh-md:0 4px 16px rgba(22,26,27,.09);
+  --sh-btn:0 0 0 1px rgba(22,26,27,.05),0 18px 47px rgba(22,26,27,.03),0 7.5px 19px rgba(22,26,27,.02),0 4px 10.5px rgba(22,26,27,.02);
+  --sh-chat:0 4px 16px rgba(22,26,27,.09),0 0 0 2px rgba(22,26,27,.05);--sh-modal:0 12px 28px rgba(22,26,27,.14);
+  /* a card at rest and lifted, and anything that floats (menus, the canvas bar, toasts): the hairline is part of the shadow */
+  --sh-card:0 0 0 .5px var(--border-subtle),var(--sh-sm);--sh-card-hi:0 0 0 .5px var(--border-subtle),var(--sh-md);--sh-float:0 0 0 .5px var(--border-subtle),var(--sh-md);
   /* product pictures: a flat canvas with a faint dot grid */
-  --pv-base:#f4f4f3;--pv-dot:rgba(0,0,0,.09);--i-page-fill:rgba(0,0,0,.05);--i-page-line:rgba(0,0,0,.12);
-  --display:'Atelier Display','Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  --fakt:'Atelier Sans','Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;--serif:ui-serif,'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif;
-  --mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+  --pv-base:#fafafa;--pv-dot:rgba(22,26,27,.09);--i-page-fill:rgba(22,26,27,.05);--i-page-line:rgba(22,26,27,.12);
+  --fakt:'Fakt','Fakt TT','Atelier Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --ivar:'Ivar Text','Ivar_Text',Georgia,serif;
+  --mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  /* the shell's frame: 12 around and between the cards, which are 12-round */
+  --r-panel:12px;--gutter:12px;
   /* motion: four curves, nothing else */
-  --ease-out:cubic-bezier(.23,1,.32,1);--ease-smooth:cubic-bezier(.22,1,.36,1);--ease-io:cubic-bezier(.65,0,.25,1);--ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-smooth:cubic-bezier(.22,1,.36,1);--ease-io:cubic-bezier(.77,0,.175,1);--ease-spring:cubic-bezier(.34,1.4,.5,1);
   --ease-quick:var(--ease-smooth)}
 @supports (transition-timing-function:linear(0,1)){:root{--ease-out:linear(0,0.0217,0.0766,0.1517,0.2376,0.3275,0.4162,0.5007,0.5787,0.6491,0.7115,0.7659,0.8126,0.8521,0.8851,0.9123,0.9345,0.9523,0.9664,0.9774,0.9858,0.9921,0.9968,1.0001,1.0023,1.0037,1.0046,1.005,1.005,1.0048,1.0045,1.0041,1.0037,1.0032,1.0028,1.0024,1)}}
-/* Dark — graphite: neutral greys, one step of lift per layer */
 
 /* ═══ Base ═══ */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -68,7 +56,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 :focus-visible{outline:none;box-shadow:0 0 0 2px var(--ring-default)}
 
 .ic{width:16px;height:16px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.mono{font-family:var(--mono);font-weight:600;font-size:12px;line-height:1}
+.mono{font-family:var(--mono);font-weight:600;font-size:10px;line-height:1;letter-spacing:.1px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ═══ Buttons ═══ */
@@ -84,7 +72,6 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .createbtn.err{color:var(--on-accent)}
 
 .ghbtn{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 14px;border-radius:8px;background:transparent;font-size:14px;font-weight:500;color:var(--text-primary);cursor:pointer;white-space:nowrap;transition:background-color 120ms ease,transform 150ms var(--ease-out)}
-.ghbtn{box-shadow:inset 0 0 0 1px var(--border-default)} /* a button looks like a button: bare words are for links */
 .ghbtn:hover{background:var(--menu-hover)}
 .ghbtn:active{transform:scale(.97)}
 :is(.dbtn,.createbtn,.ghbtn):disabled{opacity:.5;pointer-events:none}
@@ -116,19 +103,14 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .tct{min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--tag-grey);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text-primary);line-height:1;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .tct:empty{display:none}
 .tagro{height:20px;display:inline-flex;align-items:center;padding:0 8px;border-radius:6px;font:500 12px/1 var(--fakt);white-space:nowrap;flex-shrink:0}
-/* a status is a word in ink with a small light beside it; colour is the light, not the text */
-.tagro.info,.tagro.ok,.tagro.warn,.tagro.err{gap:6px}
-.tagro.info::before,.tagro.ok::before,.tagro.warn::before,.tagro.err::before{content:"";width:6px;height:6px;border-radius:99px;flex-shrink:0;background:var(--text-accent)}
-.tagro.ok::before{background:var(--text-success)}
-.tagro.warn::before,.tagro.err::before{background:var(--text-error)}
 
 /* ═══ Fields ═══ */
-.afld-in{height:32px;display:flex;align-items:center;gap:4px;padding:0 12px;background:var(--bg-input);border-radius:10px;width:100%;transition:background-color 120ms ease,box-shadow 120ms ease}
+.afld-in{height:32px;display:flex;align-items:center;gap:4px;padding:0 12px;background:var(--bg-input);border-radius:8px;width:100%;transition:background-color 120ms ease,box-shadow 120ms ease}
 .afld-in:focus-within{box-shadow:var(--sh-field),0 0 0 2px var(--ring-default)}
 .afld-in input{flex:1;min-width:0;height:100%}
 .afld-in input:focus-visible{box-shadow:none} /* the wrapper draws the ring; two rings looked broken */
 .afld-in input::placeholder,.afld-ta::placeholder{color:var(--text-placeholder)}
-.afld-ta{width:100%;min-height:64px;padding:8px 12px;background:var(--bg-input);border:.5px solid var(--border-white);border-radius:10px;box-shadow:var(--sh-field);resize:vertical;line-height:1.3}
+.afld-ta{width:100%;min-height:64px;padding:8px 12px;background:var(--bg-input);border:.5px solid var(--border-white);border-radius:8px;box-shadow:var(--sh-field);resize:vertical;line-height:1.3}
 .afld-ta:focus{box-shadow:var(--sh-field),0 0 0 2px var(--ring-default)}
 .fld{display:flex;flex-direction:column;gap:8px}
 .fld>.lr{display:flex;align-items:baseline;justify-content:space-between;font-size:14px;font-weight:500}
@@ -141,10 +123,11 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .ddtrig .ic{color:var(--text-secondary)}
 .ddtrig.full{width:100%}
 /* switch 36×20 */
-.sw{width:36px;height:20px;border-radius:8px;background:var(--switch-off);padding:2px;display:inline-flex;align-items:center;flex-shrink:0;cursor:pointer;transition:background-color 150ms ease;box-shadow:var(--sh-field)}
-.sw i{width:16px;height:16px;border-radius:99px;background:var(--knob);box-shadow:var(--sh-sm);transition:transform 150ms var(--ease-out)}
-.sw[aria-checked="true"]{background:var(--switch-on)}
-.sw[aria-checked="true"] i{transform:translateX(16px)}
+/* a switch is button.sw: a bare .sw also named a selection's south-west corner, which took the track's fill */
+button.sw{width:36px;height:20px;border-radius:99px;background:var(--switch-off);padding:2px;display:inline-flex;align-items:center;flex-shrink:0;cursor:pointer;transition:background-color 150ms ease;box-shadow:var(--sh-field)}
+button.sw i{width:16px;height:16px;border-radius:99px;background:var(--knob);box-shadow:var(--sh-sm);transition:transform 150ms var(--ease-out)}
+button.sw[aria-checked="true"]{background:var(--switch-on)}
+button.sw[aria-checked="true"] i{transform:translateX(16px)}
 
 /* ═══ Menu — r12 · p4 · rows 32/r8 ═══ */
 .cnmenu{position:absolute;z-index:120;max-width:320px;max-height:420px;overflow:auto;background:var(--bg-layer);border:.5px solid var(--border-subtle);box-shadow:var(--sh-md);display:flex;flex-direction:column;gap:2px;opacity:0;transform:scale(.97) translateY(-4px);visibility:hidden;pointer-events:none;transition:opacity 120ms ease,transform 120ms var(--ease-quick),visibility 0s 120ms;scrollbar-width:thin}
@@ -170,7 +153,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .md.wide{width:720px}
 .md-h{padding:24px 24px 16px;display:flex;align-items:flex-start;gap:12px;border-bottom:1px solid var(--border-subtle)}
 .md-h .tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.md-h h2{font:600 20px/1.2 var(--fakt);letter-spacing:-.015em}
+.md-h h2{font:500 20px/1.2 var(--fakt)}
 .md-h p{font-size:14px;color:var(--text-secondary);line-height:1.3}
 .md-b{padding:24px;display:flex;flex-direction:column;gap:24px;overflow:auto;min-height:0}
 .md-f{padding:16px 24px;border-top:1px solid var(--border-subtle);display:flex;justify-content:flex-end;gap:8px;align-items:center}
@@ -259,7 +242,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .asug button{align-self:flex-start;min-height:28px;padding:4px 12px;border-radius:8px;background:var(--tag-grey);font-size:14px;color:var(--text-primary);text-align:left;transition:background-color 120ms ease,transform 150ms var(--ease-out)}
 .asug button:hover{background:var(--bg-secondary-hover)}
 .asug button:active{transform:scale(.97)}
-.acomp{margin:0 12px 12px;background:var(--bg-base);border:.5px solid var(--border-white);border-radius:10px;box-shadow:var(--sh-chat);padding:12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.acomp{margin:0 12px 12px;background:var(--bg-base);border:.5px solid var(--border-white);border-radius:8px;box-shadow:var(--sh-chat);padding:12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
 .acomp textarea{width:100%;min-height:44px;max-height:160px;resize:none;font-size:14px;line-height:1.45;background:none}
 .acomp textarea::placeholder{color:var(--text-placeholder)}
 .acomp .abar{display:flex;align-items:center;gap:6px}
@@ -287,13 +270,13 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .pal .none{padding:12px;color:var(--text-secondary)}
 
 /* ═══ App — Figma-style: file tabs, a rail, docked panels, one page of canvas at a time ═══ */
-.app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg-canvas)} /* the canvas surface runs up behind the header */
+.app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg-shell)}
 .sp{flex:1}
 
 /* top bar: the workspace menu, Home, and a tab per open prototype */
-.top{height:40px;flex-shrink:0;display:flex;align-items:center;gap:4px;padding:0 8px}
+.top{height:44px;flex-shrink:0;display:flex;align-items:center;gap:4px;padding:0 var(--gutter)}
 .tlogo{height:32px;display:inline-flex;align-items:center;gap:8px;color:var(--text-secondary);flex-shrink:0;transition:background-color 120ms ease}
-.tlogo b{font-size:14px;font-weight:600;color:var(--text-primary)}
+.tlogo b{font-size:14px;font-weight:500;color:var(--text-primary)}
 .amark{width:20px;height:20px;color:var(--text-primary);flex-shrink:0}
 .tlogo:hover,.tlogo[aria-expanded="true"]{background:var(--bg-hover)}
 .tabs{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
@@ -325,7 +308,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .rail>button[data-t].on i .ic{color:var(--text-primary)}
 .rail>button[data-t] .tct{margin:-20px -24px 0 0;background:var(--text-accent);color:var(--on-accent)}
 
-.lp,.rp{width:256px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;background:var(--bg-layer)}
+.lp,.rp{flex-shrink:0;display:flex;flex-direction:column;min-height:0}
 
 .app.ui-off .lp,.app.ui-off .rp{display:none}
 .pbody{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border-subtle) transparent}
@@ -336,14 +319,13 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .pempty b{display:block;color:var(--text-primary);font:500 14px/1.3 var(--fakt);margin-bottom:4px}
 .pempty>.dbtn{display:flex;width:max-content;margin-top:12px}
 .toasts{position:absolute;z-index:300;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-.ui-off .toasts,.home-on .toasts{right:16px}
 
 /* left panel header: the file, or the panel's name */
 .lhd{flex-shrink:0;display:flex;align-items:center;gap:4px;min-height:48px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--border-subtle)}
 .lhd .ttl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .lhd .hs-space{align-items:flex-start;text-align:left;margin:-4px 0 -4px -8px;padding:4px 8px;border-radius:8px;transition:background-color 120ms ease}
 .lhd .hs-space:hover,.lhd .hs-space[aria-expanded="true"]{background:var(--bg-hover)}
-.lhd .ttl b{font:600 14px/1.2 var(--fakt);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lhd .ttl b{font:500 14px/1.2 var(--fakt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lhd .ttl span{font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* section headers inside a panel — Figma's "Pages" and "Layers" */
@@ -355,11 +337,11 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .pgs{display:flex;flex-direction:column;padding:0 0 4px}
 .pg{position:relative;height:32px;display:flex;align-items:center;gap:8px;margin:0 8px;padding:0 4px 0 8px;border-radius:8px;font-size:12px;cursor:pointer;transition:background-color 120ms ease}
 .pg:hover{background:var(--menu-hover)}
-.pg.on{background:var(--accent-subtle);font-weight:500}
+.pg.on{background:var(--bg-hover);font-weight:500}
 .pg>.ic{color:var(--text-secondary)}
 .pg.on>.ic{color:var(--text-primary)}
 .pg .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pg .m{flex-shrink:0;font-weight:600}
+.pg .m{flex-shrink:0;font-weight:500}
 
 .pg .m.cf{color:var(--text-error)}
 .pg .ib24{opacity:0;pointer-events:none;transition:opacity 120ms ease}
@@ -368,7 +350,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .pg.archived .t{color:var(--text-secondary)}
 /* layers: frames, their landmarks when opened, and the page's annotations */
 .ltree{padding:0 0 8px}
-.lrow{height:28px;display:flex;align-items:center;gap:4px;padding-right:8px;margin:0 8px;border-radius:6px;cursor:pointer;font-size:12px;transition:background-color 120ms ease}
+.lrow{height:28px;display:flex;align-items:center;gap:4px;padding-right:8px;margin:0 8px;border-radius:6px;cursor:pointer;font-size:14px;transition:background-color 120ms ease}
 .lrow:hover{background:var(--menu-hover)}
 .lrow.on{background:var(--accent-subtle);color:var(--text-primary)}
 
@@ -397,20 +379,9 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .sstate>span{font-size:12px;color:var(--text-secondary);flex-shrink:0}
 .hint2{padding:8px 16px;font-size:12px;line-height:1.5;color:var(--text-secondary)}
 
-/* presence + right panel header and tabs */
-.rhd{height:48px;flex-shrink:0;display:flex;align-items:center;gap:4px;padding:0 8px 0 12px}
-.who{display:flex;align-items:center;flex:1;min-width:0}
-.who .av{margin-left:-6px;position:relative}
-.who .av .ic{width:12px;height:12px}
-.who .av:first-child{margin-left:0}
-.who .av.agent{background:var(--bg-primary);color:var(--on-primary)}
-.who .av .on{position:absolute;right:-2px;bottom:-2px;width:8px;height:8px;border-radius:99px;background:var(--text-success);box-shadow:0 0 0 1.5px var(--bg-layer)}
+/* the right panel's header: Prototype, Share, and the zoom */
+.rtop{height:44px;flex-shrink:0;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border-bottom:1px solid var(--border-subtle)}
 .av{width:24px;height:24px;border-radius:99px;border:2px solid var(--bg-layer);background:var(--bg-hover);flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--text-secondary)}
-.rtabs{height:40px;flex-shrink:0;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-subtle)}
-.ttabs{display:flex;gap:2px}
-.ttabs button{height:28px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-secondary);transition:background-color 120ms ease,color 120ms ease}
-.ttabs button:hover{color:var(--text-primary)}
-.ttabs button.on{background:var(--bg-hover);color:var(--text-primary)}
 .zm{height:28px;min-width:48px;font:400 12px/1 var(--fakt);color:var(--text-primary);transition:background-color 120ms ease;font-variant-numeric:tabular-nums}
 .zm:hover,.zm[aria-expanded="true"]{background:var(--bg-hover)}
 /* denser controls inside the docked panels: same components, the 28px size */
@@ -467,7 +438,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .chg .r.cf b::after{content:"Conflict";margin-left:8px;font:500 12px/1 var(--fakt);color:var(--text-error)}
 
 /* ═══ Canvas: one page — main or a branch — with rulers, frame titles and a page banner ═══ */
-.stage{flex:1;min-width:0;overflow:hidden}
+.stage{flex:1;min-width:0;min-height:0;overflow:hidden}
 .cv{position:absolute;inset:0;overflow:hidden;background:none;cursor:default;touch-action:none;user-select:none;outline:none}
 .cv.tool-hand,.cv.panning{cursor:grab}
 .cv.grabbing{cursor:grabbing}
@@ -522,13 +493,13 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
    selected, then a raised pill; Stop (the ink pill) on the frame that's running */
 .brun{margin-left:auto;flex-shrink:0;height:22px;display:none;align-items:center;gap:4px;padding:0 8px 0 6px;border-radius:8px;font:500 12px/1 var(--fakt);color:var(--text-secondary);transition:background-color 120ms ease,color 120ms ease}
 .brun.on{display:inline-flex}
-.brun.hot,.brun:hover{color:var(--text-primary);background:var(--raise);box-shadow:var(--sh-btn)}
-.brun:hover{box-shadow:var(--sh-btn-hover)}
+.brun.hot,.brun:hover{color:var(--text-primary);background:var(--bg-layer);box-shadow:var(--sh-btn)}
+.brun:hover{box-shadow:var(--sh-btn)}
 .brun:active{transform:scale(.97)}
 .brun .ic{width:12px;height:12px}
 .brun .ic-stop,.brun.stop .ic-run{display:none}
 .brun.stop .ic-stop{display:inline-flex}
-.brun.stop{background:var(--raise-ink);color:var(--on-primary);box-shadow:none}
+.brun.stop{background:var(--bg-primary);color:var(--on-primary);box-shadow:none}
 .brun.icon{padding:0;width:22px;justify-content:center}
 .brun.icon .rl{display:none}
 .brun:focus-visible{outline:2px solid var(--ring-default);outline-offset:1px}
@@ -549,7 +520,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .rz{z-index:1} /* over the frame titles: where a corner's area meets the end of a title, the corner wins */
 .hud .pin{z-index:2}
 /* a corner's area is rounded off on the outside, so its far tip is no further out than its sides */
-.rz.nw{border-top-left-radius:10px}.rz.ne{border-top-right-radius:10px}.rz.se{border-bottom-right-radius:10px}.rz.sw{border-bottom-left-radius:10px}
+.rz.nw{border-top-left-radius:8px}.rz.ne{border-top-right-radius:8px}.rz.se{border-bottom-right-radius:8px}.rz.sw{border-bottom-left-radius:8px}
 .app.present .rz{display:none}
 .insline{position:absolute;background:var(--text-accent);border-radius:1px;pointer-events:none}
 .guide{position:absolute;background:var(--text-error);pointer-events:none}
@@ -592,10 +563,6 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 /* bottom toolbar */
 .tb{position:absolute;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:2px;background:var(--bg-layer);border:.5px solid var(--border-subtle);box-shadow:var(--sh-md)}
 .tb .vsep{width:1px;height:20px;background:var(--border-subtle);margin:0 4px}
-.tbtx{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 8px;border-radius:8px;font-size:12px;font-weight:500;color:var(--text-primary);transition:background-color 120ms ease,transform 150ms var(--ease-out)}
-.tbtx:hover{background:var(--bg-hover)}
-.tbtx:active{transform:scale(.97)}
-.tbtx[aria-pressed="true"]{background:var(--bg-primary);color:var(--on-primary)}
 /* present: one board fills the window */
 /* Prototype's bar: under the screen, always there (the tool bar's place and shape) */
 .prsbar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border-radius:8px;z-index:30;white-space:nowrap}
@@ -613,11 +580,11 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .home .in{max-width:1120px;margin:0 auto;padding:40px 32px 64px;display:flex;flex-direction:column;gap:32px}
 .home .hh{display:flex;align-items:flex-end;gap:16px}
 .home .hh .tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.home h1{font:600 20px/1.2 var(--fakt)}
+.home h1{font:500 20px/1.2 var(--fakt)}
 .home .hh p{font-size:14px;color:var(--text-secondary);line-height:1.5;max-width:640px}
 
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-.card{display:flex;flex-direction:column;border-radius:10px;background:var(--bg-layer);box-shadow:0 0 0 1px var(--border-subtle);overflow:hidden;cursor:pointer;text-align:left;transition:box-shadow 150ms ease,transform 150ms var(--ease-out)}
+.card{display:flex;flex-direction:column;border-radius:8px;background:var(--bg-layer);box-shadow:0 0 0 1px var(--border-subtle);overflow:hidden;cursor:pointer;text-align:left;transition:box-shadow 150ms ease,transform 150ms var(--ease-out)}
 .card:hover{box-shadow:0 0 0 1px var(--border-default),var(--sh-sm)}
 .card:active{transform:scale(.99)}
 .card .th{position:relative;aspect-ratio:16/10;background:var(--bg-input);overflow:hidden;border-bottom:1px solid var(--border-subtle)}
@@ -684,7 +651,6 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .rvr.conflict .k::after{content:"Conflict";margin-left:8px;font:500 12px/1 var(--fakt);color:var(--text-error);vertical-align:1px}
 .hdot{border-radius:99px;background:var(--text-disabled);flex-shrink:0}
 .hdot.on{background:var(--text-success)}
-@media(max-width:1180px){.lp,.rp{width:240px}.toasts{right:256px}}
 
 /* ═══ Reduced motion — gentler, not zero: colour and opacity stay, movement goes ═══ */
 @media (prefers-reduced-motion:reduce){
@@ -694,90 +660,72 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 /* hover feedback only where a pointer can hover: a tap shouldn't leave things lit */
 @media (hover:none){.tipl{display:none}}
 
-/* ═══ Atelier density — a tool's panels and menus: 12px text, 28px rows ═══ */
-.lp,.rp,.cnmenu,.pal{font-size:12px}
+/* ═══ Density — Libra's 32-tall rows and 14px in menus, lists and the palette ═══
+   The inspector's fields and the layer tree are 12px, the scale's size for meta and data. */
+.rp{font-size:12px}
 .cnmenu{min-width:208px}
-.cnmenu button{height:28px;font-size:12px;gap:8px}
+.cnmenu button{height:32px;font-size:14px;gap:8px}
 .cnmenu button .k{font-size:12px;font-variant-numeric:tabular-nums}
-.cnmenu .mh{font-size:12px;padding:6px 8px 4px;font-weight:600;color:var(--text-primary)}
-.cnmenu .tdiv{margin:4px}
-.pal .rs button{height:28px;font-size:12px}
+.cnmenu .mh{font-size:12px;padding:6px 8px 4px;font-weight:500;color:var(--text-secondary)}
+.cnmenu .tdiv{margin:2px 4px}
+.pal .rs button{height:32px;flex-shrink:0;font-size:14px} /* a long list scrolls: its rows never squeeze */
 .pal .pin2 input{font-size:14px}
-:is(.lp,.rp) .isec .ih b{font-weight:600}
-:is(.lp,.rp) .ititle .nm{font-size:14px;font-weight:600}
+:is(.lp,.rp) .isec .ih b{font-weight:500}
+:is(.lp,.rp) .ititle .nm{font-size:14px;font-weight:500}
 .ititle .pth{font:400 12px/1.3 var(--fakt);color:var(--text-secondary)}
-.lhd .ttl b,.shd{font-weight:600}
-.lrow,.srow,.pg{font-size:12px}
+.lhd .ttl b,.shd{font-weight:500}
+.srow{font-size:12px}
+.pg{font-size:14px}
 .pg .m{font:500 12px/1 var(--fakt);color:var(--text-placeholder)}
 .pg .m.ch{color:var(--text-secondary)}
-.banner b{font-weight:600}
-.tab{font-size:12px}
+.banner b{font-weight:500}
+.tab{font-size:14px}
 /* labels inside fields sit on the field grey: secondary ink keeps them readable */
 .xy i,.nf .l,.nfdd .l{color:var(--text-secondary)}
 
-/* ═══ Floating chrome: bars and panels float above the canvas ═══
-   Nearly solid, with a hairline rim and a soft shadow: no bright top edge, no saturation boost.
-   Appearance → Glass sets how clear (data-glass on <html>). */
-:root{
-  --glass-a:.94;--glass-blur:blur(20px);
-  --glass-bg:rgba(255,255,255,var(--glass-a));
-  --glass-rim:0 0 0 .5px rgba(0,0,0,.1);
-  --glass-spec:0 0 0 0 transparent;
-  --glass-shadow:0 8px 28px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.05);
-  --glass:var(--glass-rim),var(--glass-spec),var(--glass-shadow);
-  --r-panel:12px;--gutter:8px}
+/* ═══ The shell: a grey frame, every region a card on it ═══
+   What floats (the canvas bar, a page's banner, menus, toasts, the palette) is a white layer with a
+   hairline and the md shadow. No glass, no blur. */
+.rail,.tb,.banner,.cnmenu,.toast,.pal,.prsbar,.pop{background:var(--bg-layer);box-shadow:var(--sh-float);border:0}
 
-:root[data-glass="clear"]{--glass-a:.6}
-:root[data-glass="frosted"]{--glass-a:.92}
-
-/* without backdrop blur, glass falls back to a solid surface so text stays readable */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass-a:1}}
-@media (prefers-reduced-transparency:reduce){:root{--glass-a:1}}
-
-.glass,.rail,.lp,.rp,.tb,.banner,.cnmenu,.toast,.pal,.prsbar,.pop{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass);border:0}
-
-/* floating layout: the canvas fills the work area; rail + left panel and the right panel are
-   inset glass sheets above it, with concentric corners */
-.work{position:relative}
-/* plain px: the canvas reads these to know the part of it the panels leave in view
-   (gutter 8 + rail 56 + panel 256 + gutter 8 on the left; gutter + panel + gutter on the right) */
-/* the panels' widths, for everything placed between them (banner, toolbar, ink tray, toasts): set on the
-   whole app, not just the stage, so the toasts (outside the stage) get them too */
-.stage{position:absolute;inset:0}
-.app{--lw:328px;--rw:272px}
-.app.ui-off{--lw:72px;--rw:0px}
-@media(max-width:1180px){.app{--lw:312px;--rw:256px}.app.ui-off{--lw:72px;--rw:0px}}
-.rail{position:absolute;z-index:15;left:var(--gutter);top:var(--gutter);bottom:var(--gutter);border-radius:var(--r-panel) 0 0 var(--r-panel);border-right:0;padding:8px 0}
-.lp{position:absolute;z-index:15;top:var(--gutter);bottom:var(--gutter);border-right:0}
-
-.rp{position:absolute;z-index:15;right:var(--gutter);top:var(--gutter);bottom:var(--gutter);border-left:0}
-.lp .lhd,.rp .rtabs{border-bottom-color:color-mix(in srgb,var(--border-subtle) 70%,transparent)}
-.ruler.rh{left:calc(var(--lw) + 20px);width:calc(100% - var(--lw) - var(--rw) - 20px)}
-.ruler.rv{left:var(--lw)}
-.rcorner{left:var(--lw)}
-.ruler,.rcorner{background:color-mix(in srgb,var(--bg-layer) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.banner{left:calc(var(--lw) + (100% - var(--lw) - var(--rw)) / 2);border-radius:8px;height:44px;padding:0 4px 0 16px;top:32px}
-.tb{left:calc(var(--lw) + (100% - var(--lw) - var(--rw)) / 2);border-radius:8px;padding:6px;bottom:20px}
-.toasts{right:calc(var(--rw) + 8px);top:52px} /* under the header: never over its Design and Prototype switch */
-.has-banner:not(.ui-off) .toasts{top:128px} /* under a branch's bar, not over its Review and merge */
-.top{background:none} /* no bar: the header sits on the canvas, like the floating panels */
+/* Docked: the panels sit beside the canvas, never over it, so nothing on the canvas is ever under
+   a panel (floating panels were tried here, and in the tools this follows, and taken out). Left to
+   right: the left panel on the base, the canvas, the right panel on the white layer. */
+.work{position:relative;gap:var(--gutter);padding:0 var(--gutter) var(--gutter)}
+.stage{position:relative;border-radius:var(--r-panel);background:var(--bg-base);box-shadow:0 0 0 .5px var(--border-subtle)}
+.lp,.rp{border-radius:var(--r-panel);border:.5px solid var(--border-subtle);box-shadow:var(--sh-sm);overflow:hidden}
+.lp{width:280px;background:var(--bg-base)}
+.rp{width:264px;background:var(--bg-layer)}
+@media(max-width:1180px){.lp{width:256px}.rp{width:248px}}
+/* with the panels hidden, the one button that brings them back sits on the canvas's corner */
+.rail{position:absolute;z-index:15;left:calc(var(--gutter) + 8px);top:8px;border-radius:8px}
+.ruler.rh{left:20px;width:calc(100% - 20px)}
+.ruler.rv,.rcorner{left:0}
+.ruler,.rcorner{background:var(--bg-base)}
+.banner{left:50%;border-radius:12px;height:44px;padding:0 4px 0 16px;top:16px}
+.tb{left:50%;bottom:16px}
+/* toasts: over the canvas's top right corner, clear of the right panel (set on the app: they are outside the stage) */
+.app{--tr:calc(264px + var(--gutter) * 3)}
+.app.ui-off,.app.home-on{--tr:calc(var(--gutter) * 2)}
+@media(max-width:1180px){.app:not(.ui-off):not(.home-on){--tr:calc(248px + var(--gutter) * 3)}}
+.toasts{right:var(--tr);top:56px}
+.has-banner:not(.ui-off) .toasts{top:120px} /* under a branch's bar, not over its Review and merge */
 
 /* capsules: the toolbar, the banner's actions, tabs */
-.tb .ib32,.tb .tbtx{border-radius:8px}
+.tb .ib32{border-radius:8px}
 .tb .ib32{width:36px;height:36px}
-.tb .tbtx{height:36px;padding:0 14px 0 10px}
 /* The canvas bar, in two rows: what you're doing (Edit, Mark up, Prototype), then that mode's
    tools, each with its name, and Ask agent as the one main action */
 #tb{flex-direction:column;align-items:stretch}
 #tb .tbmodes{display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--bg-secondary)}
-#tb .tbmodes button{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-secondary);white-space:nowrap;transition:color 120ms ease}
+#tb .tbmodes button{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 8px;border-radius:6px;font-size:14px;font-weight:500;color:var(--text-secondary);white-space:nowrap;transition:color 120ms ease}
 #tb .tbmodes button:hover{color:var(--text-primary)}
-#tb .tbmodes button.on{background:var(--raise);box-shadow:var(--sh-btn);color:var(--text-primary)}
+#tb .tbmodes button.on{background:var(--bg-layer);box-shadow:var(--sh-sm);color:var(--text-primary)}
 #tb .tbmodes .ic{width:14px;height:14px}
 #tb .tbrow{display:flex;align-items:center;gap:2px}
 #tb .tbrow .sp{flex:1;min-width:8px}
-.tbtool{height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 10px;border-radius:8px;font-size:12px;font-weight:500;color:var(--text-secondary);white-space:nowrap;transition:background-color 120ms ease,color 120ms ease}
-.tbtool:hover{background:var(--bg-hover);color:var(--text-primary)}
+.tbtool{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 8px;border-radius:8px;font-size:14px;font-weight:500;color:var(--text-secondary);white-space:nowrap;transition:background-color 120ms ease,color 120ms ease}
+.tbtool:hover{background:var(--menu-hover);color:var(--text-primary)}
 .tbtool.on{background:var(--bg-hover);color:var(--text-primary)}
 .tbtool.on .ic{color:var(--text-primary)}
 .tbtool:active{transform:scale(.97)}
@@ -786,19 +734,16 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 @media (prefers-reduced-motion:reduce){.tbtool:active{transform:none}}
 /* The canvas bar, top to bottom: what to do next (while there are first steps left), the ask box,
    then what you're doing and its tools on one line. It is as wide as a sentence needs. */
-#tb{width:min(720px,calc(100% - var(--lw) - var(--rw) - 24px));max-width:none;gap:8px;padding:8px;border-radius:12px;container:tb / inline-size}
+#tb{width:min(720px,calc(100% - 24px));max-width:none;gap:4px;padding:8px;border-radius:16px;box-shadow:var(--sh-chat);container:tb / inline-size}
 #tb .tbline{display:flex;align-items:center;gap:8px;min-width:0}
 #tb .tbmodes{align-self:auto;flex-shrink:0}
 #tb .tbrow{flex:1;min-width:0;justify-content:flex-end}
 @container tb (max-width:640px){#tb .tbtool .tl{display:none}#tb .tbtool{padding:0 10px}}
 /* the ask box: the one thing the bar is for */
-.tbask{display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 14px;border-radius:10px;background:var(--bg-input);box-shadow:inset 0 0 0 1px var(--border-default);transition:box-shadow 120ms ease}
-.tbask:focus-within{box-shadow:inset 0 0 0 1.5px var(--text-primary)}
+.tbask{display:flex;align-items:flex-end;gap:8px;padding:0 0 4px 8px}
 .tbask textarea{flex:1;min-width:0;height:32px;max-height:120px;padding:6px 0;resize:none;background:none;outline:none;font-size:14px;line-height:20px} /* the box shows the focus, not the field inside it */
 .tbask textarea::placeholder{color:var(--text-placeholder)}
 .tbask textarea:focus,.tbask textarea:focus-visible{outline:none;box-shadow:none}
-.tbask .sendb{background:var(--text-accent);color:var(--on-accent)}
-.tbask .sendb:hover{background:color-mix(in srgb,var(--text-accent) 88%,var(--text-primary))}
 .askchips{display:flex;align-items:center;gap:4px;height:32px;flex-shrink:0;max-width:44%;overflow:hidden}
 .askchips:empty{display:none}
 .askv{display:inline-flex;align-items:center;gap:6px;height:32px;flex-shrink:0;font-size:12px;color:var(--text-secondary);white-space:nowrap}
@@ -806,11 +751,13 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .askv .segds{height:28px}
 .askv .segds button{min-width:24px;height:24px;padding:0 6px;font-size:12px}
 @container tb (max-width:520px){.askv .k{display:none}}
-/* what to do next: a line at the top of the bar, with the button that does it */
-.cprompt{display:flex;align-items:center;gap:8px;height:32px;padding:0 2px 0 4px;min-width:0}
+/* what to do next: at the foot of the left panel, with the button that does it (the same line on Home) */
+.cprompt{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;min-width:0;border-top:1px solid var(--border-subtle)}
 .cprompt[hidden]{display:none}
-.cprompt .cpn,.fsteps .cpn{font:600 12px/1 var(--fakt);font-variant-numeric:tabular-nums;padding:4px 8px;border-radius:6px;background:var(--raise-ink);color:var(--on-primary);flex-shrink:0}
+.cprompt #stepsGo{order:1;flex:1 0 100%}
+.cprompt .cpn,.fsteps .cpn{height:20px;display:inline-flex;align-items:center;padding:0 6px;border-radius:6px;background:var(--tag-grey);color:var(--text-primary);font:600 10px/1 var(--mono);letter-spacing:.1px;flex-shrink:0}
 .cprompt .cpt,.fsteps .cpt{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cprompt .cpt{white-space:normal;line-height:1.3} /* the panel is narrow: the step wraps, it is never cut */
 .cprompt .dbtn.sm,.fsteps .dbtn.sm{height:28px;flex-shrink:0}
 .cprompt .ib24,.fsteps .ib24{width:28px;height:28px;border-radius:8px;color:var(--text-secondary);flex-shrink:0}
 .cprompt .ib24:hover,.fsteps .ib24:hover{background:var(--bg-hover);color:var(--text-primary)}
@@ -818,7 +765,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
    and Open / Review and merge. It keeps its size at any zoom, like the frame titles. */
 .srow{position:absolute;transform:translateY(-100%);height:36px;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px;background:var(--bg-layer);border:.5px solid var(--border-subtle);box-shadow:var(--sh-sm);white-space:nowrap;pointer-events:auto;font-size:12px}
 .srow>.ic{color:var(--text-secondary);width:14px;height:14px;flex-shrink:0}
-.srow b{font-weight:600;font-size:14px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.srow b{font-weight:500;font-size:14px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .srow .ghbtn.sm,.srow .createbtn.sm{height:28px;border-radius:8px;padding:0 12px}
 .srow [hidden]{display:none}
 .srow .chg{font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
@@ -827,18 +774,17 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .banner .bside[aria-pressed="true"]{background:var(--bg-hover);color:var(--text-primary);box-shadow:none}
 /* Run lives in each frame's title; the bar only offers Stop while a frame is running. Asking an
    agent is the bar's one main action: the ink pill */
-.tb #interactBtn:not([aria-pressed="true"]){display:none}
 .banner .dbtn.sm,.banner .createbtn.sm,.banner .ghbtn.sm{height:32px;border-radius:8px;padding:0 12px}
-.ttabs button,.tab{border-radius:8px}
+.tab{border-radius:8px}
 .tab{padding:0 6px 0 12px} /* the close button sits in the right padding: 12 to the text, 6 + 20 to the edge */
 .tab.tab-home{padding:0 12px 0 10px}
 
 .rail>button[data-t] i{border-radius:12px}
 .zm{border-radius:6px}
 
-.md{box-shadow:var(--glass-rim),var(--sh-modal)}
-.pal{border-radius:12px;padding:6px}
-.pal .rs button{border-radius:12px}
+.md{box-shadow:0 0 0 .5px var(--border-subtle),var(--sh-modal)}
+.pal{border-radius:12px;padding:4px}
+.pal .rs button{border-radius:8px}
 
 /* ═══ Inspector — DialKit-style tuning controls ═══
    One surface model: a faint tint at rest, a stronger one on hover and while dragging.
@@ -847,7 +793,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
    columns of them line up, and a unit sits against its number. Rows and columns are 8px apart. */
 .rp{--dk-surface:color-mix(in srgb,var(--text-primary) 5%,transparent);--dk-hover:color-mix(in srgb,var(--text-primary) 9%,transparent);--dk-fill:color-mix(in srgb,var(--text-primary) 10%,transparent);--dk-fill-on:color-mix(in srgb,var(--text-primary) 15%,transparent)}
 .rp .isec{gap:8px;padding:12px}
-.rp .isec .ih b{font-size:12px;font-weight:600;letter-spacing:-.01em}
+.rp .isec .ih b{font-size:12px;font-weight:500}
 .rp .irow{min-height:32px}
 .rp .irow>.k{font-size:12px;font-weight:400}
 .nf{position:relative;height:32px;border-radius:8px;background:var(--dk-surface,var(--bg-input));box-shadow:none;overflow:hidden;cursor:ew-resize;gap:0;padding:0 12px 0 0;transition:background-color 150ms ease}
@@ -867,8 +813,8 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .rp .segds button.on{background:var(--dk-fill-on);box-shadow:none;color:var(--text-primary)}
 /* segments grow from their own word, so a long one (Centre, Horizontal) has the same air as a short one */
 .rp .segds.full button{flex:1 1 auto}
-.rp .sw,.lp .sw{width:36px;height:20px;padding:2px;background:var(--dk-fill,var(--switch-off));box-shadow:none}
-.rp .sw[aria-checked="true"]{background:var(--switch-on)}
+.rp button.sw,.lp button.sw{width:36px;height:20px;padding:2px;background:var(--dk-fill,var(--switch-off));box-shadow:none}
+.rp button.sw[aria-checked="true"]{background:var(--switch-on)}
 .rp .setrow{min-height:32px;padding:0 6px 0 12px;border-radius:8px;background:var(--dk-surface)}
 .rp .setrow .tx span{font-size:12px!important;font-weight:500}
 .rp .xy{height:32px;padding:0 12px;justify-content:space-between;border-radius:8px;background:var(--dk-surface);font:500 12px/1 var(--fakt);font-variant-numeric:tabular-nums}
@@ -886,8 +832,6 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .rp .dbtn.sm,.rp .createbtn.sm{height:32px}
 .rp .dbtn{background:var(--dk-surface);box-shadow:none;border:0}
 .rp .dbtn:hover{background:var(--dk-hover)}
-/* panels hold dense text: firmer glass than the bars and menus, so what's behind never greys it out */
-.rail,.lp,.rp{background:color-mix(in srgb,var(--bg-layer) calc(var(--glass-a) * 100% + 14%),transparent)}
 
 /* ═══ Ink — hand-drawn notes on the canvas ═══ */
 .inks{position:absolute;left:-50000px;top:-50000px;width:100000px;height:100000px;overflow:visible;pointer-events:none}
@@ -903,8 +847,8 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .cv.tool-draw .bd .hit{pointer-events:auto!important}
 .cv.mode-prototype .inks{opacity:.7}
 .app.present .inks{display:none}
-/* the pen tray: a glass capsule above the toolbar while drawing */
-.inktray{position:absolute;z-index:25;left:calc(var(--lw) + (100% - var(--lw) - var(--rw)) / 2);bottom:calc(var(--tbh,150px) + 28px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass)}
+/* the pen tray: a capsule above the toolbar while drawing */
+.inktray{position:absolute;z-index:25;left:50%;bottom:calc(var(--tbh,150px) + 28px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;background:var(--bg-layer);box-shadow:var(--sh-float)}
 .inktray .ib32{width:34px;height:34px;border-radius:8px}
 .inktray .vsep{width:1px;height:20px;background:var(--border-subtle);margin:0 6px}
 .inkdot{width:22px;height:22px;border-radius:99px;background:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text-primary) 14%,transparent);margin:0 2px;transition:box-shadow 120ms ease}
@@ -943,11 +887,11 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .spl{max-height:168px;overflow:auto}
 @media (max-width:720px){.home .hh{flex-direction:column;align-items:stretch}}
 
-/* ---------- fit between the panels: nothing floats under them, at any window size ---------- */
-.banner{max-width:calc(100% - var(--lw) - var(--rw) - 32px)}
+/* ---------- the canvas's own chrome fits its card, at any window size ---------- */
+.banner{max-width:calc(100% - 32px)}
 .banner .meta{flex:1 1 auto}
-.tb{max-width:calc(100% - var(--lw) - var(--rw) - 16px)}
-.inktray{max-width:calc(100% - var(--lw) - var(--rw) - 32px);flex-wrap:wrap;justify-content:center;row-gap:2px;border-radius:12px}
+.tb{max-width:calc(100% - 16px)}
+.inktray{max-width:calc(100% - 32px);flex-wrap:wrap;justify-content:center;row-gap:2px;border-radius:12px}
 /* panel text is 12px, so three options fit a 256px panel */
 :is(.lp,.rp) .segds button{font-size:12px}
 @media (max-width:1180px){
@@ -956,11 +900,9 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
   .banner b{flex-shrink:1;min-width:48px}
   .banner .bcmp .bl{display:none}
   .banner .bcmp{width:32px;padding:0}
-  .tb .tbtx{font-size:0;gap:0;padding:0 10px}
-  .tb .tbtx .ic{margin:0}
   /* the capsule is squeezed between the panels here: 34px buttons and tighter separators keep all of it inside */
   .tb{gap:1px;padding:6px}
-  .tb .ib32,.tb .tbtx{width:34px;height:34px;padding:0}
+  .tb .ib32{width:34px;height:34px;padding:0}
   .tb .vsep{margin:0 4px}
 }
 
@@ -1014,9 +956,9 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 
 /* ---------- activity ---------- */
 .actfeed{display:flex;flex-direction:column;padding:4px 0 8px}
-.aday{position:sticky;top:0;z-index:1;padding:8px 16px 4px;font-size:12px;font-weight:500;color:var(--text-secondary);background:var(--glass-bg,var(--bg-layer))}
+.aday{position:sticky;top:0;z-index:1;padding:8px 16px 4px;font-size:12px;font-weight:500;color:var(--text-secondary);background:var(--bg-layer)}
 .arow{display:flex;gap:8px;padding:8px 16px}
-.arow .av{width:24px;height:24px;flex-shrink:0;border-radius:99px;display:grid;place-items:center;font:600 12px/1 var(--fakt);background:var(--tag-grey);color:var(--text-primary)}
+.arow .av{width:24px;height:24px;flex-shrink:0;border-radius:99px;display:grid;place-items:center;font:500 12px/1 var(--fakt);background:var(--tag-grey);color:var(--text-primary)}
 .arow .av.agent{background:var(--bg-primary);color:var(--on-primary)}
 .arow .tx{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12px;line-height:16px}
 .arow .tx b{font-weight:500}
@@ -1028,7 +970,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 
 /* ---------- comments ---------- */
 .pin{width:auto;min-width:32px;height:32px;margin:-32px 0 0 0;padding:2px;gap:2px;background:var(--bg-layer);color:var(--text-primary);border:0;box-shadow:var(--sh-md),0 0 0 .5px var(--border-default);transform-origin:0 100%}
-.pin .pi{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;background:var(--tag-grey);font:600 12px/1 var(--fakt);flex-shrink:0}
+.pin .pi{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;background:var(--tag-grey);font:500 12px/1 var(--fakt);flex-shrink:0}
 .pin.agent .pi{background:var(--bg-primary);color:var(--on-primary)}
 .pin .pn{font:500 12px/1 var(--fakt);font-style:normal;color:var(--text-secondary);padding:0 6px 0 2px}
 .pin .pn:empty{display:none}
@@ -1038,13 +980,13 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .pin.done{opacity:.6}
 .pin.moving{cursor:grabbing;box-shadow:var(--sh-md),0 0 0 2px var(--ring-default)}
 .pin:active{transform:scale(.97)}
-.pinpeek{position:absolute;z-index:41;width:260px;padding:12px;border-radius:12px;background:var(--glass-bg,var(--bg-layer));-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass,var(--sh-md));pointer-events:none;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
+.pinpeek{position:absolute;z-index:41;width:260px;padding:12px;border-radius:12px;background:var(--bg-layer);box-shadow:var(--sh-float);pointer-events:none;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:16px}
 .pinpeek .ph{display:flex;align-items:center;gap:6px}
 .pinpeek .ph b{font-weight:500}
 .pinpeek .ph span:not(.cav){color:var(--text-secondary)} /* not the avatar: its letter keeps its own colour */
 .pinpeek p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--text-primary)}
 .pinpeek .pr{color:var(--text-primary)}
-.cav{width:24px;height:24px;border-radius:99px;flex-shrink:0;display:grid;place-items:center;background:var(--tag-grey);color:var(--text-primary);font:600 12px/1 var(--fakt)}
+.cav{width:24px;height:24px;border-radius:99px;flex-shrink:0;display:grid;place-items:center;background:var(--tag-grey);color:var(--text-primary);font:500 12px/1 var(--fakt)}
 .cav.agent{background:var(--bg-primary);color:var(--on-primary)}
 .pop.cpop{width:320px;padding:0;gap:0;overflow:hidden}
 .cpop .phd{display:flex;align-items:center;gap:2px;height:40px;padding:0 6px 0 12px;border-bottom:.5px solid var(--border-subtle)}
@@ -1081,7 +1023,7 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .fi.unread::after{content:"";position:absolute;right:12px;top:14px;width:8px;height:8px;border-radius:99px;background:var(--text-accent)}
 /* rail badges sit on the icon's corner, clear of the label above */
 .rail>button[data-t]{position:relative}
-.rail>button[data-t] .tct{position:absolute;top:0;right:4px;min-width:16px;height:16px;padding:0 4px;font-size:12px;line-height:16px;border-radius:99px;box-shadow:0 0 0 2px var(--glass-bg,var(--bg-layer))}
+.rail>button[data-t] .tct{position:absolute;top:0;right:4px;min-width:16px;height:16px;padding:0 4px;font-size:12px;line-height:16px;border-radius:99px;box-shadow:0 0 0 2px var(--bg-layer)}
 .ccomp textarea:focus,.ccomp textarea:focus-visible{outline:none;box-shadow:none}
 
 /* ---------- play a frame ---------- */
@@ -1090,10 +1032,8 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 /* ---------- left panel tabs: one row of icons; the active one opens out to show its name ---------- */
 /* motion after transitions.dev's sliding tabs and page slide (250ms, smooth-out, 2px blur); own code */
 .rail{display:none}
-.app.ui-off .rail{display:flex;width:48px;height:48px;bottom:auto;padding:0;align-items:center;justify-content:center;border-radius:var(--r-panel)}
-.lp{left:var(--gutter);width:312px;border-radius:var(--r-panel);clip-path:none}
-@media(max-width:1180px){.lp{width:296px}}
-.ltabs{position:relative;flex-shrink:0;display:flex;align-items:center;gap:2px;height:48px;padding:0 8px;border-bottom:.5px solid color-mix(in srgb,var(--border-subtle) 70%,transparent)}
+.app.ui-off .rail{display:flex;width:32px;height:32px;padding:0;align-items:center;justify-content:center}
+.ltabs{position:relative;flex-shrink:0;display:flex;align-items:center;gap:2px;height:44px;padding:0 6px;border-bottom:1px solid var(--border-subtle)}
 .ltabs .sp{flex:1}
 .ltabs [data-t]{position:relative;z-index:1;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;border-radius:6px;color:var(--text-secondary);font:500 12px/1 var(--fakt);white-space:nowrap;transition:color 250ms var(--ease-smooth),background-color 120ms ease}
 .ltabs [data-t] i{width:16px;height:16px;display:grid;place-items:center;flex-shrink:0}
@@ -1108,15 +1048,15 @@ input,textarea,select{font-family:var(--fakt);border:none;background:none;outlin
 .ltabs [data-t]:not([aria-selected="true"]):hover{color:var(--text-primary);background:color-mix(in srgb,var(--bg-hover) 60%,transparent)}
 .ltabs [data-t]:active{transform:scale(.97)}
 .ltabs [data-t]:focus-visible{outline:2px solid var(--ring-default);outline-offset:1px}
-.ltabs [data-t] .tct{position:absolute;top:0;right:0;min-width:14px;height:14px;padding:0 4px;font-size:12px;line-height:14px;border-radius:99px;background:var(--raise-ink);color:var(--on-primary);box-shadow:0 0 0 2px var(--glass-bg,var(--bg-layer))}
-.ltpill{position:absolute;z-index:0;top:8px;left:0;height:32px;width:0;border-radius:6px;background:var(--raise);box-shadow:var(--sh-btn);pointer-events:none;transition:transform var(--tab-move),width var(--tab-move);will-change:transform,width}
+.ltabs [data-t] .tct{position:absolute;top:0;right:0;min-width:14px;height:14px;padding:0 4px;font-size:12px;line-height:14px;border-radius:99px;background:var(--bg-primary);color:var(--on-primary);box-shadow:0 0 0 2px var(--bg-layer)}
+.ltpill{position:absolute;z-index:0;top:6px;left:0;height:32px;width:0;border-radius:6px;background:var(--bg-layer);box-shadow:var(--sh-card);pointer-events:none;transition:transform var(--tab-move),width var(--tab-move);will-change:transform,width}
 /* the content under a tab fades in; it doesn't slide or blur */
 @keyframes ltab-in{from{opacity:0}to{opacity:1}}
 .pbody.ltab-in,.lhd.ltab-in{animation:ltab-in 120ms ease-out}
 @media (prefers-reduced-motion:reduce){
   .ltpill,.ltabs [data-t]{transition:none!important}
 }
-@media(max-width:1180px){.ltabs{padding:0 6px;gap:1px}.ltabs [data-t]{padding:0 8px}.ltpill{top:8px}}
+@media(max-width:1180px){.ltabs{gap:1px}.ltabs [data-t]{padding:0 6px}}
 
 /* ---------- first-run intro (ui/intro.js): flat paper, the app's own pieces, the same in both themes ---------- */
 .intro{position:fixed;inset:0;z-index:1000;overflow:hidden;background:transparent;color:var(--i-ink);font-family:var(--fakt);cursor:default;transition:opacity 400ms var(--ease-smooth),transform 400ms var(--ease-smooth)}
@@ -1144,8 +1084,6 @@ html[data-intro] .app{visibility:hidden}
 .ip{position:absolute;opacity:0;transform-origin:50% 50%;animation:i-in 420ms var(--ease-smooth) var(--in) both;pointer-events:none}
 @keyframes i-in{0%{opacity:0;transform:scale(.6)}1%{opacity:1}55%{transform:scale(1.045)}100%{opacity:1;transform:scale(1)}}
 .ip.cut{display:none!important}
-/* glass over flat paper shows only paper: no blur, which would be redone every frame under the slow push */
-.intro .ip *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .ip button{pointer-events:none}
 /* frames: a screen with its title, as the canvas draws them. The page inside is the sample prototype, loaded and scaled down */
 .ip.p-frame{background:var(--i-white);box-shadow:0 0 0 1px var(--border-subtle)}
@@ -1211,12 +1149,11 @@ html[data-intro] .app{visibility:hidden}
 .intro.lock .itile{display:none}
 .intro.lock .imk{display:block}
 .intro.typing .imk>i,.intro.dotted .imk>i{display:none}
-.ilock{position:absolute;left:50%;top:50%;transform:translate(-50%,-38%);display:none;align-items:baseline;font:700 136px/1 var(--display);letter-spacing:-.03em;color:var(--i-ink)} /* the header's spacing: nothing shifts when it flies there */
+.ilock{position:absolute;left:50%;top:50%;transform:translate(-50%,-38%);display:none;align-items:baseline;font:500 136px/1 var(--fakt);color:var(--i-ink)} /* the header's spacing: nothing shifts when it flies there */
 .intro.lock .ilock{display:flex}
 .ilock .lt{opacity:0;filter:blur(3px)}
 .ilock .lt.on{opacity:1;filter:none;transition:opacity 90ms ease-out,filter 140ms ease-out} /* typed: it appears where it stands */
 .ilock .li{padding:0}
-.ilock.flying{letter-spacing:-.03em} /* the header's spacing, so the swap is seamless */
 .iund{position:absolute;left:50%;top:100%;width:400px;height:36px;margin:2px 0 0 -200px;pointer-events:none;transition:opacity 120ms ease}
 .intro.land .iund{opacity:0}
 .ilock .lcar{position:absolute;bottom:4px;width:5px;height:76px;background:var(--text-accent);display:none;left:0}
@@ -1228,7 +1165,7 @@ html[data-intro] .app{visibility:hidden}
 .intro.still .imk>i{display:none}
 /* the header lockup: the pin, and the name in lowercase, heavy and tight */
 .tlogo .amark.pinmark{width:20px;height:20px;translate:0 -1px} /* optically centred on the word: ascenders to baseline, not its line box */
-.tlogo b.wm{font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:-.03em}
+.tlogo b.wm{font-family:var(--fakt);font-size:18px;font-weight:500}
 
 /* ═══ Control scale — the last word on padding, so every control in every panel matches ═══
    Pills: 32 tall → 14 each side; 28 tall → 12; 24 tall (text links, tags with words) → 8.
@@ -1245,7 +1182,6 @@ html[data-intro] .app{visibility:hidden}
 .segds{padding:2px}
 .segds button{padding:0 12px;border-radius:6px}
 :is(.lp,.rp) .segds button{padding:0 8px}
-.ttabs button{padding:0 10px}
 .tab .ib24{border-radius:6px}
 .tlogo{border-radius:8px;padding:0 10px 0 8px}
 .agst{border-radius:8px;padding:0 12px}
@@ -1257,14 +1193,12 @@ html[data-intro] .app{visibility:hidden}
 .ddtrig{padding:0 10px 0 14px}
 .lp .ddtrig{padding:0 8px 0 12px}
 .brtag{border-radius:6px;padding:0 10px 0 8px}
-/* meta tags read like Granola's "Today · 2" pills: outlined in the hairline, not filled (coloured ones stay filled) */
-.tagro{background:transparent;box-shadow:inset 0 0 0 1px var(--border-default);color:var(--text-primary)}
 
 /* ---------- home canvas (ui/home.js): prototypes on paper you can throw around ---------- */
-/* The home's shell: the editor's floating panel as a sidebar that stays, a bar over the main area,
+/* The home's shell: a sidebar that stays (a card on the shell, as the editor's panels are), a bar over the main area,
    and the view under it (a grid of cards, or the canvas) */
-.home{position:relative;display:flex}
-.hside{position:relative;z-index:2;width:256px;flex-shrink:0;display:flex;flex-direction:column;margin:var(--gutter);border-radius:var(--r-panel);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass);overflow:auto;scrollbar-width:thin}
+.home{position:relative;display:flex;gap:var(--gutter);padding:0 var(--gutter) var(--gutter)}
+.hside{position:relative;z-index:2;width:241px;flex-shrink:0;display:flex;flex-direction:column;border-radius:var(--r-panel);background:var(--bg-base);border:.5px solid var(--border-subtle);box-shadow:var(--sh-sm);overflow:auto;scrollbar-width:thin}
 .hside .pgs{padding:4px 0}
 .hside .pg{width:calc(100% - 16px);text-align:left;color:var(--text-primary)}
 .hside .pg .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1278,13 +1212,14 @@ html[data-intro] .app{visibility:hidden}
 .hsdot.busy{background:var(--text-accent)}
 .hsdot.warn{background:var(--text-error)}
 /* search: opens the command palette */
-.hsearch{display:flex;align-items:center;gap:8px;height:32px;margin:8px 8px 4px;padding:0 8px 0 10px;border-radius:10px;background:var(--bg-input);box-shadow:var(--sh-field);font-size:12px;color:var(--text-placeholder);text-align:left;transition:box-shadow 120ms ease}
+.hsearch{display:flex;align-items:center;gap:8px;height:32px;margin:8px 8px 4px;padding:0 8px 0 10px;border-radius:8px;background:var(--bg-input);box-shadow:var(--sh-field);font-size:12px;color:var(--text-placeholder);text-align:left;transition:box-shadow 120ms ease}
 .hsearch:hover{color:var(--text-secondary);box-shadow:0 0 0 1px var(--border-default)}
 .hsearch span{flex:1}
 .hsearch kbd{font:500 12px/1 var(--fakt);padding:2px 6px;border-radius:4px;background:var(--bg-secondary);color:var(--text-secondary)}
-.hmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.hmain{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:var(--r-panel);background:var(--bg-layer);overflow:hidden}
 /* the bar over the view: where you are, the filters, how to see it, the main action */
-.htop{flex-shrink:0;display:flex;align-items:center;gap:16px;height:56px;padding:0 24px 0 16px}
+.htop{flex-shrink:0;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 24px;border-bottom:1px solid var(--border-subtle)}
+.htop .hcrumb{margin-left:0}
 .htop .sp{flex:1}
 .hcrumb{display:flex;align-items:center;gap:4px;min-width:0;font-size:14px;color:var(--text-secondary)}
 .hcrumb button{height:28px;padding:0 8px;border-radius:8px;flex-shrink:0;transition:background-color 120ms ease}
@@ -1295,27 +1230,27 @@ html[data-intro] .app{visibility:hidden}
 .htabs2{display:flex;align-items:center;gap:2px;padding:2px;border-radius:8px;background:var(--bg-secondary);align-self:flex-start;margin-top:12px;max-width:100%;overflow-x:auto}
 .htabs2 button{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 12px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-secondary);white-space:nowrap;transition:color 120ms ease}
 .htabs2 button:hover{color:var(--text-primary)}
-.htabs2 button.on{background:var(--raise);box-shadow:var(--sh-btn);color:var(--text-primary)}
+.htabs2 button.on{background:var(--bg-layer);box-shadow:var(--sh-btn);color:var(--text-primary)}
 .htabs2 .tct{min-width:18px;background:none;color:var(--text-placeholder);font-weight:500;padding:0}
 .htabs2 button.on .tct{color:var(--text-secondary)}
 .hctl{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .hview{flex:1;min-height:0;position:relative;overflow:auto;scrollbar-width:thin}
 .hview.hc{overflow:hidden}
 /* the grid, as a file browser: a picture, a name, one line of facts */
-.bpage{max-width:1240px;padding:8px 24px 64px;display:flex;flex-direction:column;gap:24px}
+.bpage{max-width:1240px;padding:40px 32px 48px;display:flex;flex-direction:column;gap:24px}
 .bpage>.hgreet{position:static;max-width:none;pointer-events:auto;padding:8px 0 4px}
 /* Home's head: the greeting, then (for someone new) the first steps in one line */
 .hhead{display:flex;flex-direction:column;gap:16px}
 .hhead>.hgreet{position:static;max-width:none;pointer-events:auto;padding:8px 0 4px}
-.fsteps{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 8px 8px 12px;background:var(--bg-layer);border:.5px solid var(--border-subtle);border-radius:12px;box-shadow:var(--sh-sm)}
+.fsteps{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 8px 8px 12px;background:var(--bg-base);border:.5px solid var(--border-subtle);border-radius:12px}
 .bhead{display:flex;flex-direction:column;gap:4px;padding:8px 0 0}
-.bhead h1{font:400 28px/1.2 var(--serif);letter-spacing:-.005em}
+.bhead h1{font:400 24px/1.2 var(--fakt)}
 .bhead p{font-size:14px;color:var(--text-secondary)}
-.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:16px}
-.bcard{position:relative;min-width:0;border-radius:10px;background:var(--bg-layer);box-shadow:var(--sh-card);transition:box-shadow 150ms var(--ease-smooth)}
-.bcard:hover{box-shadow:var(--sh-card-hi)}
-.bopen,.bcard.bguide{width:100%;min-width:0;display:flex;flex-direction:column;gap:8px;padding:8px 8px 12px;border-radius:10px;text-align:left}
-.bopen:active,.bcard.bguide:active{transform:scale(.99)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:24px}
+.bcard{position:relative;min-width:0;border-radius:12px;background:var(--bg-base);box-shadow:0 0 0 .5px var(--border-subtle);transition:box-shadow 300ms ease,transform 300ms var(--ease-out)}
+.bcard:hover{box-shadow:var(--sh-card-hi);transform:scale(1.01);transition-duration:200ms}
+.bopen,.bcard.bguide{width:100%;min-width:0;display:flex;flex-direction:column;gap:8px;padding:8px 8px 12px;border-radius:12px;text-align:left}
+.bcard:has(.bopen:active),.bcard.bguide:active{transform:scale(.995)}
 .bopen:focus-visible,.bcard.bguide:focus-visible{outline:2px solid var(--ring-default);outline-offset:2px}
 .bth{position:relative;display:block;width:100%;aspect-ratio:288/180;border-radius:8px;overflow:hidden;background:var(--bg-secondary);box-shadow:inset 0 0 0 1px var(--border-subtle);margin-bottom:4px}
 .bth canvas{display:block;width:100%;height:100%}
@@ -1323,7 +1258,7 @@ html[data-intro] .app{visibility:hidden}
 .bth.none{display:grid;place-items:center}
 .bth .pv{position:absolute;inset:0}
 /* where it stands, on the picture's corner */
-.bth>.tagro{position:absolute;left:8px;top:8px;background:var(--bg-layer)}
+.bth>.tagro{position:absolute;left:8px;top:8px;background:var(--bg-layer);box-shadow:var(--sh-field)}
 .bhd{display:flex;align-items:center;gap:8px;min-width:0;padding:0 32px 0 6px}
 .bcard.bguide .bhd{padding-right:6px}
 .bhd b{flex:1;min-width:0;font:500 14px/1.3 var(--fakt);color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1336,7 +1271,7 @@ html[data-intro] .app{visibility:hidden}
 @media (hover:none){.bmore{opacity:1}}
 /* a level with nothing in it: what it is, what goes here, one thing to press */
 .bempty{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:520px;padding:48px 0 0}
-.bempty h1{font:400 28px/1.2 var(--serif)}
+.bempty h1{font:400 24px/1.2 var(--fakt)}
 .bempty p{font-size:14px;line-height:1.5;color:var(--text-secondary)}
 .bempty-a{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}
 @media (max-width:860px){.hside{display:none}.htop{padding:0 12px;gap:8px;overflow-x:auto}.bpage{padding:8px 12px 48px}}
@@ -1347,10 +1282,10 @@ html[data-intro] .app{visibility:hidden}
 .hworld{position:absolute;left:0;top:0;will-change:transform}
 /* project cards: the picture, the name, when it was edited (size set by home.js); a card under the
    pointer swells a little (after design.cash.app), slower in than out */
-.htile{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:10px;padding:8px;border-radius:10px;background:var(--bg-layer);box-shadow:var(--sh-card);text-align:left;cursor:inherit;rotate:var(--r,0deg);transition:scale 180ms var(--ease-smooth),box-shadow 180ms var(--ease-smooth),rotate 220ms var(--ease-smooth)}
+.htile{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:10px;padding:8px;border-radius:8px;background:var(--bg-layer);box-shadow:var(--sh-card);text-align:left;cursor:inherit;rotate:var(--r,0deg);transition:scale 180ms var(--ease-smooth),box-shadow 180ms var(--ease-smooth),rotate 220ms var(--ease-smooth)}
 .htile.hot{z-index:2;scale:1.02;rotate:0deg;box-shadow:var(--sh-card-hi)}
 .hcanvas:not(.grabbing) .htile.hot:active{scale:1.01;transition-duration:120ms}
-.htt{position:relative;display:block;width:304px;height:190px;flex-shrink:0;border-radius:10px;overflow:hidden;background:var(--bg-secondary)}
+.htt{position:relative;display:block;width:304px;height:190px;flex-shrink:0;border-radius:8px;overflow:hidden;background:var(--bg-secondary)}
 .htt canvas{display:block;width:100%;height:100%}
 .htt::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--border-subtle);pointer-events:none} /* the picture's edge, over white pages */
 .htile:focus-visible{box-shadow:0 0 0 2px var(--ring-default)}
@@ -1363,19 +1298,19 @@ html[data-intro] .app{visibility:hidden}
 .hcap b{font:500 14px/1.3 var(--fakt);color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hcap .m{font-size:12px;line-height:1.4;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* an empty-state card: dashed, the action's icon in a soft circle, its name and what it does */
-/* a placeholder: frosted glass over the canvas, a dashed slot where the picture will be, and the
+/* a placeholder: a quiet card on the canvas, a dashed slot where the picture will be, and the
    action's icon on a raised white disc */
-.htile.hnew{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass)}
-.htile.hnew.hot{box-shadow:var(--glass-rim),var(--glass-spec),var(--sh-card-hi)}
+.htile.hnew{background:var(--bg-layer);box-shadow:var(--sh-float)}
+.htile.hnew.hot{box-shadow:0 0 0 .5px var(--border-subtle),var(--sh-card-hi)}
 .htile.hnew .htt{display:grid;place-items:center;background:none;color:var(--text-primary)}
 .htile.hnew .htt::before{box-shadow:none;outline:1.5px dashed var(--border-default);outline-offset:-1.5px}
-.hplus{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--raise);box-shadow:var(--sh-card);transition:scale 240ms var(--ease-spring)}
+.hplus{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--bg-layer);box-shadow:var(--sh-card);transition:scale 240ms var(--ease-spring)}
 .htile.hot .hplus{scale:1.08}
 .hplus .ic{width:20px;height:20px}
 /* a prototype: your own work, on the inverse surface (ink in light, light in dark), so it never
    reads as one of the guides or placeholders around it */
-.htile.hproj{background:var(--raise-ink);box-shadow:var(--sh-card-inv)}
-.htile.hproj.hot{box-shadow:var(--sh-card-inv-hi)}
+.htile.hproj{background:var(--bg-primary);box-shadow:var(--sh-md)}
+.htile.hproj.hot{box-shadow:var(--sh-md)}
 .htile.hproj .htt{background:color-mix(in srgb,var(--on-primary) 8%,transparent)}
 .htile.hproj .htt::before{box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--on-primary) 14%,transparent)}
 .htile.hproj .hcap b{color:var(--on-primary)}
@@ -1386,17 +1321,17 @@ html[data-intro] .app{visibility:hidden}
    its own canvas arrives. */
 .htile.hdeep{box-shadow:var(--sh-card),0 9px 0 -5px var(--bg-layer),0 9px 0 -4.5px var(--border-default),0 18px 0 -10px var(--bg-layer),0 18px 0 -9.5px var(--border-default)}
 .htile.hdeep.hot{box-shadow:var(--sh-card-hi),0 11px 0 -5px var(--bg-layer),0 11px 0 -4.5px var(--border-default),0 22px 0 -10px var(--bg-layer),0 22px 0 -9.5px var(--border-default)}
-.htile.hproj.hdeep{box-shadow:var(--sh-card-inv),0 9px 0 -5px color-mix(in srgb,var(--raise-ink) 72%,var(--bg-canvas)),0 18px 0 -10px color-mix(in srgb,var(--raise-ink) 44%,var(--bg-canvas))}
-.htile.hproj.hdeep.hot{box-shadow:var(--sh-card-inv-hi),0 11px 0 -5px color-mix(in srgb,var(--raise-ink) 72%,var(--bg-canvas)),0 22px 0 -10px color-mix(in srgb,var(--raise-ink) 44%,var(--bg-canvas))}
+.htile.hproj.hdeep{box-shadow:var(--sh-md),0 9px 0 -5px color-mix(in srgb,var(--bg-primary) 72%,var(--bg-base)),0 18px 0 -10px color-mix(in srgb,var(--bg-primary) 44%,var(--bg-base))}
+.htile.hproj.hdeep.hot{box-shadow:var(--sh-md),0 11px 0 -5px color-mix(in srgb,var(--bg-primary) 72%,var(--bg-base)),0 22px 0 -10px color-mix(in srgb,var(--bg-primary) 44%,var(--bg-base))}
 .htile.hdeep.chosen{scale:1.3;opacity:0;transition:scale 340ms var(--ease-io),opacity 220ms ease-in 120ms}
-/* the first level's greeting: the mark as a small character, the time of day in the serif, and what's
+/* the first level's greeting: the mark as a small character, the time of day in Ivar, and what's
    waiting on you; a hand-drawn line under the words */
 .hgreet{position:absolute;left:24px;top:20px;z-index:5;display:flex;align-items:flex-start;gap:14px;max-width:calc(100% - 48px);pointer-events:none}
 .hgreet .dbtn{pointer-events:auto;align-self:flex-start;margin-top:8px}
 .hg-pin{width:44px;height:44px;flex-shrink:0;margin-top:2px}
 .hg-pin .eye{transition:transform 160ms var(--ease-out)}
 .hg-t{display:flex;flex-direction:column;min-width:0}
-.hg-t h1{position:relative;align-self:flex-start;font:400 32px/1.15 var(--serif);letter-spacing:-.01em;color:var(--text-primary)}
+.hg-t h1{position:relative;align-self:flex-start;font:400 36px/1.1 var(--ivar);color:var(--text-primary)}
 .hg-line{position:absolute;left:0;right:0;bottom:-7px;width:100%;height:9px;overflow:visible}
 .hg-line path{fill:var(--text-accent)}
 .hg-t p{margin-top:12px;font-size:14px;line-height:1.5;color:var(--text-secondary);max-width:420px}
@@ -1404,16 +1339,16 @@ html[data-intro] .app{visibility:hidden}
 @media (max-width:700px){.hg-t h1{font-size:24px}.hg-pin{width:34px;height:34px}}
 @media (prefers-reduced-motion:reduce){.htile.hdeep.chosen{scale:none;opacity:1}}
 /* a guide: its picture on the studio canvas, its title and one line */
-.htile.hguide .htt{background:var(--bg-canvas)}
+.htile.hguide .htt{background:var(--bg-base)}
 .htile.hguide .pv{position:absolute;inset:0}
 .htile.hguide .hcap .m{white-space:normal;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
 .hcanvas.fits .hhint{display:none} /* nothing to look around for when it all fits */
-/* the pointer (mouse and pen only): an ink dot that, over a card, opens into a glass label saying
+/* the pointer (mouse and pen only): an ink dot that, over a card, opens into a label saying
    what a click does ("Open", "Start", "Learn"); it trails the pointer by a hair (home.js) */
 .hcur{position:absolute;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity 150ms ease}
 .hcl{position:absolute;left:0;top:0;translate:-50% -50%;display:flex;align-items:center;justify-content:center;width:10px;height:10px;border-radius:8px;overflow:hidden;background:var(--tip-bg);box-shadow:0 0 0 1.5px var(--tip-ink),var(--sh-sm);transition:width 280ms var(--ease-smooth),height 280ms var(--ease-smooth),background-color 200ms var(--ease-smooth),box-shadow 200ms var(--ease-smooth),scale 120ms var(--ease-out)}
 .hcl b{font:500 12px/1 var(--fakt);color:var(--text-primary);white-space:nowrap;opacity:0;filter:blur(2px);transition:opacity 120ms ease-out,filter 120ms ease-out}
-.hcur.on .hcl{width:var(--w,64px);height:34px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),var(--glass-spec),var(--sh-md)}
+.hcur.on .hcl{width:var(--w,64px);height:34px;background:var(--bg-layer);box-shadow:0 0 0 .5px var(--border-subtle),var(--sh-md)}
 .hcur.on .hcl b{opacity:1;filter:none;transition:opacity 180ms ease-out 80ms,filter 180ms ease-out 80ms}
 .hcanvas.down .hcl{scale:.92}
 @media (hover:hover) and (pointer:fine){.hcanvas.pointing,.hcanvas.pointing .htile{cursor:none}.hcanvas.pointing .hcur{opacity:1}}
@@ -1432,55 +1367,64 @@ html[data-intro] .app{visibility:hidden}
 .hcanvas.held .htile{opacity:0}
 .hcanvas.arrive .htile{animation:harrive 200ms ease-out both} /* together, a plain fade: no cascade */
 @keyframes harrive{from{opacity:0}to{opacity:1}}
-.hhint{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;background:var(--raise);box-shadow:var(--sh-btn);font:400 12px/1 var(--fakt);color:var(--text-secondary);pointer-events:none;transition:opacity 400ms ease}
+.hhint{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;background:var(--bg-layer);box-shadow:var(--sh-btn);font:400 12px/1 var(--fakt);color:var(--text-secondary);pointer-events:none;transition:opacity 400ms ease}
 .hcanvas.used .hhint{opacity:0}
 
 @media (prefers-reduced-motion:reduce){.hcanvas.arrive .htile,.hcanvas.return .htile,.htile.ping,.htile.waiting .htt::after,.htile.fresh canvas{animation:none}.htile.hot,.htile.chosen,.hcanvas:not(.grabbing) .htile.hot:active{scale:none}.htile.hot{translate:none}.hcl{transition:background-color 150ms ease,box-shadow 150ms ease}.hcanvas.down .hcl,.htile.hot .hplus{scale:none}}
 
-/* ═══ Skins — studio white. The one place a control's surface, edge and shadow are set ═══
-   Raised white pills lit from above, the ink pill for the one main action, inset segmented
-   controls with a raised thumb, white fields with a hairline, sheets on the 16/20 radius scale, and
-   status lights that glow. Layout and sizes stay in the rules above. */
-.dbtn,.ddtrig{background:var(--raise);border:0;box-shadow:var(--sh-btn);transition:background-color 120ms ease,box-shadow 150ms var(--ease-smooth),transform 150ms var(--ease-out)}
-.dbtn:hover,.ddtrig:hover{box-shadow:var(--sh-btn-hover);background:var(--bg-layer)}
-.createbtn{background:var(--raise-ink);border:0;box-shadow:var(--sh-ink);transition:box-shadow 150ms var(--ease-smooth),background-color 150ms ease,transform 150ms var(--ease-out)}
-.createbtn:hover{box-shadow:var(--sh-ink-hover);background:var(--bg-primary-hover)}
-.createbtn.err{background:var(--bg-error);box-shadow:var(--sh-btn)}
+/* ═══ Skins — Libra's. The one place a control's surface, edge and shadow are set ═══
+   A filled control has a .5px white edge. Secondary buttons and dropdown triggers are the grey
+   fill; the primary is ink; a ghost is bare until hovered. A segmented control is a grey track
+   with a white pill. Fields are the input grey with the field ring. Menus, toasts and cards are
+   12-round with 8-round rows, dialogs 16. Layout and sizes stay in the rules above. */
+.dbtn,.ddtrig{background:var(--bg-secondary);border:.5px solid var(--border-white);box-shadow:var(--sh-field);transition:background-color 120ms ease,transform 150ms var(--ease-out)}
+.dbtn:hover,.ddtrig:hover,.ddtrig[aria-expanded="true"]{background:var(--bg-secondary-hover)}
+.createbtn{background:var(--bg-primary);border:.5px solid var(--border-white);transition:background-color 200ms ease,transform 150ms var(--ease-out)}
+.createbtn:hover{background:var(--bg-primary-hover)}
+.createbtn.err{background:var(--bg-error)}
 .createbtn.err:hover{background:var(--bg-error-hover)}
-.segds{background:var(--bg-secondary);border:0;box-shadow:inset 0 0 0 .5px var(--border-subtle)}
-.segds button.on{background:var(--raise);box-shadow:var(--sh-btn)}
-.afld-in{border:0;box-shadow:var(--sh-field)}
-.tab.on{background:var(--raise);box-shadow:var(--sh-btn)}
-.cnmenu{border-radius:10px;padding:6px}
-.cnmenu button{border-radius:10px}
-.toast{border-radius:10px}
-.md{border-radius:12px}
+.ghbtn{box-shadow:none}
+.ghbtn:hover{background:var(--menu-hover)}
+.segds{background:var(--bg-secondary);border:.5px solid var(--border-white);box-shadow:var(--sh-btn)}
+.segds button.on{background:var(--bg-layer);box-shadow:var(--sh-sm)}
+.afld-in,.afld-ta{background:var(--bg-input);border:.5px solid var(--border-white);border-radius:8px;box-shadow:var(--sh-field)}
+.afld-in:hover:not(:focus-within){background:var(--bg-hover)}
+.tab.on{background:var(--bg-layer);box-shadow:var(--sh-card)}
+.cnmenu{border-radius:12px;padding:4px}
+.cnmenu button{border-radius:8px}
+.toast{border-radius:12px}
+.md{border-radius:16px;box-shadow:var(--sh-modal)}
+/* a tag is a data label: Geist Mono, on the grey tag fill; a status takes its colour's tint */
+.tagro{height:20px;padding:0 6px;border-radius:6px;background:var(--tag-grey);box-shadow:none;color:var(--text-secondary);font:600 10px/1 var(--mono);letter-spacing:.1px;font-feature-settings:"ss04" 1}
+.tagro.info{background:var(--tag-info-bg);color:var(--text-accent)}
+.tagro.ok{background:var(--tag-success-bg);color:var(--text-success)}
+.tagro.warn,.tagro.err{color:var(--text-error)}
+.tct{border-radius:4px;background:var(--tag-grey);font:600 10px/1 var(--mono);letter-spacing:.1px}
+/* Sync: the header's button carries a count when there is something to send or pick up; the
+   dialog lists the files a sync stopped on */
+#syncBtn .tct{margin-left:2px}
+.syfiles{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font:400 12px/1.3 var(--mono);color:var(--text-secondary);word-break:break-all}
 /* a status light: off is a quiet grey dot, on is its colour (no glow) */
-.hdot{width:7px;height:7px}
-.hdot.on{box-shadow:none}
-/* headings: Inter tightens as it grows */
-.md-h h2,.home h1,.lhd .ttl b{letter-spacing:-.02em}
-.home h1{letter-spacing:-.02em}
+.hdot{width:6px;height:6px}
 
 /* ═══ Home shell: a sidebar that stays, and the section it shows ═══ */
 /* the sections: a two-tone title (a grey lead-in, then the point), and generous air */
-.hl{max-width:1240px;padding:8px 24px 64px;display:flex;flex-direction:column;gap:24px}
+.hl{max-width:1240px;padding:40px 32px 48px;display:flex;flex-direction:column;gap:24px}
 .hl-h{display:flex;flex-direction:column;gap:4px}
-.hl-h h1{font:600 20px/1.2 var(--fakt);letter-spacing:-.02em;color:var(--text-primary)}
+.hl-h h1{font:500 20px/1.2 var(--fakt);color:var(--text-primary)}
 .hl-h p{font-size:14px;color:var(--text-secondary)}
 
  /* as a project card's name */
 
 .hl-acts-list{display:flex;flex-direction:column;gap:2px;max-width:760px}
-.hact{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 12px;border-radius:10px;text-align:left;transition:background-color 120ms ease}
+.hact{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 12px;border-radius:8px;text-align:left;transition:background-color 120ms ease}
 .hact:hover:not(:disabled){background:var(--bg-hover)}
 .hact:disabled{cursor:default}
-.hact-k{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--raise);box-shadow:var(--sh-btn);color:var(--text-secondary);flex-shrink:0}
+.hact-k{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--bg-layer);box-shadow:var(--sh-btn);color:var(--text-secondary);flex-shrink:0}
 .hact-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .hact-t .x{font-size:14px;color:var(--text-primary)}
 .hact-t .m{font-size:12px;color:var(--text-secondary)}
 .hact-w{font-size:12px;color:var(--text-placeholder);flex-shrink:0;font-variant-numeric:tabular-nums}
-@media (max-width:1100px){}
 @media (max-width:860px){.hl{padding:32px 20px 48px}}
 
 /* ═══ Product pictures (ui/visuals.js): real pieces of Atelier, in depth, on the studio light ═══ */
@@ -1507,15 +1451,15 @@ html[data-intro] .app{visibility:hidden}
 .pv .toast .tt2 .ic{color:var(--text-accent)}
 .pv .note{position:relative;left:auto;top:auto;width:auto;pointer-events:none}
 .pv-tilt{rotate:-3deg}
-.pv-panel{padding:6px;border-radius:10px;background:var(--bg-layer);box-shadow:var(--sh-md)}
+.pv-panel{padding:6px;border-radius:8px;background:var(--bg-layer);box-shadow:var(--sh-md)}
 .pv-panel .shd{padding:6px 10px}
 .pv .pg{margin:0}
 
-.pv .ccomp{padding:8px;border-radius:10px;background:var(--bg-layer);box-shadow:var(--sh-md)}
+.pv .ccomp{padding:8px;border-radius:8px;background:var(--bg-layer);box-shadow:var(--sh-md)}
 .pv-cursor{display:block;width:22px;height:22px;fill:var(--text-primary);stroke:var(--bg-layer);stroke-width:1.2;stroke-linejoin:round}
 
-.pv-card{padding:12px;border-radius:10px;background:var(--bg-layer);box-shadow:var(--sh-md)}
-.pv-card b{font-size:14px;font-weight:600}
+.pv-card{padding:12px;border-radius:8px;background:var(--bg-layer);box-shadow:var(--sh-md)}
+.pv-card b{font-size:14px;font-weight:500}
 .pv .createbtn{pointer-events:none}
 
 /* ═══ The Learn dialog: an announcement flow, copy on the left and the picture on the right ═══ */
@@ -1526,7 +1470,7 @@ html[data-intro] .app{visibility:hidden}
 .lrn-bars i{flex:1;height:3px;border-radius:99px;background:var(--bg-secondary);transition:background-color 240ms var(--ease-smooth)}
 .lrn-bars i.on{background:var(--text-primary)}
 .lrn-t{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px}
-.lrn-t h2{font:600 24px/1.2 var(--fakt);letter-spacing:-.025em}
+.lrn-t h2{font:500 24px/1.2 var(--fakt)}
 .lrn-t p{font-size:14px;line-height:1.5;color:var(--text-secondary)}
 .lrn-f{display:flex;align-items:center;gap:8px}
 .lrn-f .sp{flex:1}
@@ -1534,12 +1478,12 @@ html[data-intro] .app{visibility:hidden}
 .lrn-pic{position:absolute;inset:0}
 .lrn-pic.in{animation:lrn-in 240ms var(--ease-smooth)}
 @keyframes lrn-in{from{opacity:0;filter:blur(4px)}}
-.lrn-x{position:absolute;top:12px;right:12px;z-index:5;background:var(--raise);box-shadow:var(--sh-btn)}
+.lrn-x{position:absolute;top:12px;right:12px;z-index:5;background:var(--bg-layer);box-shadow:var(--sh-btn)}
 @media (max-width:760px){.lrn{grid-template-columns:1fr}.lrn-a{display:none}.md.lrn-md{height:auto}}
 @media (prefers-reduced-motion:reduce){.lrn-pic.in{animation:none}}
 
 /* a picture's headline: a short plain phrase, the guide's point, set like a title card */
-.pv-hl{position:absolute;left:0;right:0;top:44px;text-align:center;font:500 24px/1.12 var(--fakt);letter-spacing:-.03em;color:var(--text-primary)}
+.pv-hl{position:absolute;left:0;right:0;top:44px;text-align:center;font:500 24px/1.12 var(--fakt);color:var(--text-primary)}
 .pv-frame.pv-mini{height:76px;border-radius:4px}
 .pv-frame.pv-hero{height:88px}
 .pv-who{display:inline-flex;align-items:flex-start;gap:0}
@@ -1550,7 +1494,6 @@ html[data-intro] .app{visibility:hidden}
 .pv-who:has(.you) .pv-cursor{fill:var(--text-accent)}
 .pv-who:has(.agent) .pv-cursor{fill:var(--bg-primary)}
 .pv .rca{padding-top:8px}
-.pv .tagro{background:transparent;box-shadow:inset 0 0 0 1px var(--border-default);color:var(--text-secondary)}
 .pv .pg .t{overflow:visible;text-overflow:clip} /* a picture never truncates */
 /* cards in a grid have the room for a second line, so nothing is cut off with an ellipsis */
 
@@ -1561,12 +1504,12 @@ html[data-intro] .app{visibility:hidden}
 .cn-try i{font-style:normal;color:var(--text-primary)}
 #cnCode .cn-c{white-space:pre-wrap;word-break:break-all}
 
-/* The serif is for the few big moments (a greeting, a dialog's title, an empty state, a page's
-   heading): it's what makes the app read warm rather than technical. Everything you operate is Inter. */
-.md-h h2,.lrn-t h2,.hl-h h1,.pempty b{font-family:var(--serif);font-weight:400;letter-spacing:-.005em}
+/* Titles are the interface face at 400: hierarchy comes from ink and size, never from a second face.
+   Ivar is for the home's greeting alone. */
+.md-h h2,.lrn-t h2,.hl-h h1,.pempty b{font-weight:400}
 .md-h h2{font-size:20px}
-.lrn-t h2{font-size:28px}
-.hl-h h1{font-size:28px}
+.lrn-t h2{font-size:24px}
+.hl-h h1{font-size:24px}
 .pempty b{font-size:16px}
 
 /* A left-panel list that isn't the tab's own: its name and the way back. On the tab's own list the
@@ -1574,25 +1517,13 @@ html[data-intro] .app{visibility:hidden}
 #lHead:empty{display:none} /* the Layers tab has nothing above its lists */
 #lHead:has(> .lnav:only-child){height:auto;min-height:0;padding:0;border-bottom:0}
 .lnav{display:flex;align-items:center;gap:4px;height:40px;padding:0 8px;flex-shrink:0}
-.lnav b{font-size:14px;font-weight:600}
+.lnav b{font-size:14px;font-weight:500}
 .lnav .ib24 .ic{transform:rotate(90deg)}
 .lnav .sp{flex:1}
 .lnav.more{gap:4px}
 .lnav .ghbtn.sm{height:24px;padding:0 8px;font-size:12px;color:var(--text-secondary)}
-/* The right panel is a stack of cards on the canvas, not one long sheet: a top card (who is here,
-   Share, Design or Settings, the zoom) and one card for each section, with its title. A section's
-   title folds it away. */
-.rp{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-radius:0;overflow:visible;gap:8px}
-.rp .rtop,.rp .isec{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass);border-radius:var(--r-panel)}
-.rp .rtop{flex-shrink:0}
-/* Only the cards take the pointer. The panel is a full-height column over the canvas, and with
-   nothing selected most of it is empty: taking clicks there swallowed whatever lay underneath
-   (a branch row's Review and merge, a frame's Run). */
-.rp,.rp .pbody{pointer-events:none}
-.rp>:not(.pbody),.rp .pbody>*{pointer-events:auto}
-.rp .rtabs{border-bottom:0}
-.rp .pbody{display:flex;flex-direction:column;gap:8px;margin:0 -8px -8px;padding:0 8px 8px;scrollbar-width:none}
-.rp .isec{border-bottom:0;flex-shrink:0}
+/* The right panel is one docked card: its header, then a section for each thing, divided by
+   hairlines. A section's title folds it away. */
 .isec .ih .fold{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:24px;margin-left:-4px;padding:0 4px;border-radius:6px;text-align:left;color:inherit}
 .isec .ih .fold:hover{background:var(--bg-hover)}
 .isec .ih .fold:focus-visible{outline:2px solid var(--ring-default);outline-offset:1px}
@@ -1607,6 +1538,7 @@ html[data-intro] .app{visibility:hidden}
 :is(#frame,.intro) .u-wrap{display:flex;gap:8px;flex-wrap:wrap}
 :is(#frame,.intro) .u-wrap4{display:flex;flex-wrap:wrap;gap:4px}
 :is(#frame,.intro) .u-row{display:flex;gap:8px}
+:is(#frame,.intro) .u-grow{flex:1;min-width:0}
 :is(#frame,.intro) .u-mid{display:flex;gap:8px;align-items:center}
 :is(#frame,.intro) .u-col{display:flex;flex-direction:column;gap:8px}
 :is(#frame,.intro) .u-col4{display:flex;flex-direction:column;gap:4px}

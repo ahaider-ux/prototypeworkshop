@@ -63,14 +63,21 @@ test("slop: colours live in tokens, and every token is read", () => {
 
 test("slop: sizes come from the scale", () => {
   const off = (re, ok, pick = (m) => m[1]) => [...new Set([...css.matchAll(re)].map(pick).filter((v) => !ok.includes(v)))].sort();
-  // type: 12, 14, 16, 20, 24, 28, 32 (10 only for the two-letter keyboard hints; the wordmark and the intro's lettering are drawn, not set)
-  const type = ["12px", "14px", "16px", "20px", "24px", "28px", "32px"];
+  // Libra's ramp: 10 (mono tags and counters only), 12, 14, 16, 20, 24 and 36 (the greeting). The
+  // wordmark and the intro's lettering are drawn, not set.
+  const type = ["10px", "12px", "14px", "16px", "20px", "24px", "36px"];
   const sized = rules.filter((r) => !/\.wm\b|\.intro|\.ip\b|\.ilock\b/.test(r.sel)).map((r) => r.body).join(";");
   const sizes = [...new Set([...sized.matchAll(/font-size:\s*([\d.]+px)/g), ...sized.matchAll(/font:\s*(?:\d+ )?([\d.]+px)/g)].map((m) => m[1]))].filter((v) => !type.includes(v));
   assert.deepEqual(sizes.sort(), [], "font sizes off the type scale");
-  assert.deepEqual(off(/font-weight:\s*(\d+)/g, ["400", "500", "600", "700"]), [], "font weights");
-  const radii = [...new Set([...css.matchAll(/border(?:-[a-z]+-[a-z]+)?-radius:\s*([^;}]+)/g)].flatMap((m) => m[1].trim().split(/\s+/)))].filter((v) => !/^(0|1px|2px|4px|6px|8px|10px|12px|16px|20px|24px|99px|50%|23%|inherit|var\(--r-panel\))$/.test(v));
-  assert.deepEqual(radii.sort(), [], "corner radii off the scale (23% is the app icon's shape; 1px ends a line)");
+  // 10px is the mono face's size and 36px the greeting's: neither is for anything else
+  const at = (px) => rules.filter((r) => new RegExp(`font(-size)?:[^;]*\\b${px}\\b`).test(r.body));
+  assert.deepEqual(at("10px").filter((r) => !/var\(--mono\)/.test(r.body) && !/^(\.mono|\.kbd|kbd)\b/.test(r.sel)).map((r) => r.sel), [], "10px is mono only");
+  assert.deepEqual(at("36px").map((r) => r.sel), [".hg-t h1"], "36px is the greeting only");
+  // 500 for what you press, 400 for what you read, 600 for mono; no bold
+  assert.deepEqual(off(/font-weight:\s*(\d+)/g, ["400", "500", "600"]), [], "font weights");
+  assert.deepEqual([...css.matchAll(/letter-spacing:\s*(-[^;}]+)/g)].map((m) => m[1]), [], "no negative letter-spacing");
+  const radii = [...new Set([...css.matchAll(/border(?:-[a-z]+-[a-z]+)?-radius:\s*([^;}]+)/g)].flatMap((m) => m[1].trim().split(/\s+/)))].filter((v) => !/^(0|1px|2px|4px|6px|8px|12px|16px|99px|50%|23%|inherit|var\(--r-panel\))$/.test(v));
+  assert.deepEqual(radii.sort(), [], "corner radii off Libra's scale of 4, 6, 8, 12, 16 and 99 (23% is the app icon's shape; 1px and 2px end a line)");
 });
 
 test("slop: no class is styled that nothing uses, and no part of a look is fixed in a script", () => {
@@ -84,16 +91,19 @@ test("slop: no class is styled that nothing uses, and no part of a look is fixed
   assert.ok(fixed.length <= 1, `fixed inline styles:\n${fixed.join("\n")}`); // one: the agent log's box, a scrolling pane with a look of its own
 });
 
-// Calm, after the owner's references: text is ink, a status is a word with a small light beside it,
-// and corners are squared. Only things that are round by nature stay round.
+// Calm, as Libra is: text is ink. Colour is a tag's (a status is a mono label on its colour's tint,
+// `.tagro.info` and `.tagro.ok`) or one of the canvas's own marks, never a sentence's. Corners are
+// squared; only things that are round by nature are round.
 test("slop: text is ink, and only round things are round", () => {
-  // colour as text: nothing but the canvas's own marks (arrows, the intro's art, an open thread's tick)
   const coloured = rules.filter((r) => /(^|;)\s*color:\s*var\(--text-(accent|success)\)/.test(r.body)).map((r) => r.sel.replace(/\s+/g, " "));
-  const allowed = /^(\.wires|\.ip\b|\.pv\b|\.cpop \.phd|\.srow \.tct)/;
+  const allowed = /^(\.wires|\.ip\b|\.pv\b|\.cpop \.phd|\.srow \.tct|\.tagro\.(info|ok)$)/;
   assert.deepEqual(coloured.filter((sel) => !sel.split(",").every((x) => allowed.test(x.trim()))), [], "text in a colour");
-  assert.match(css, /\.tagro\.info::before,\.tagro\.ok::before,\.tagro\.warn::before,\.tagro\.err::before\{content:"";width:6px;height:6px;/, "a status's colour is a light beside the word");
+  assert.match(css, /\.tagro\{[^}]*background:var\(--tag-grey\);[^}]*font:600 10px\/1 var\(--mono\)/, "a tag is a mono label on the tag fill");
+  assert.match(css, /\.tagro\.info\{background:var\(--tag-info-bg\);color:var\(--text-accent\)\}/);
+  assert.match(css, /\.tagro\.ok\{background:var\(--tag-success-bg\);color:var\(--text-success\)\}/);
+  assert.ok(!/\.tagro[^{]*::before/.test(css), "a tag has no light beside it as well");
   // pills: a full round is for dots, avatars, counts, switches, knobs and the round send button
-  const round = /^(\.tct|\.sw|\.sw i|\.dots i|\.chip button|\.sendb|\.who \.av \.on|\.av|\.algrid button::before|\.box \.lb i|\.pin|\.hdot|\.nf \.knob|\.inkdot|\.inksz|\.inksz i|\.arow \.av|\.pin \.pi|\.pin\.unread::after|\.cav|\.fi\.unread::after|\.rail>button\[data-t\] \.tct|\.ltabs \[data-t\] \.tct|\.fsteps li \.ck|\.lrn-bars i|\.ccomp \.csend|\.tagro\.[a-z]+::before)$/;
+  const round = /^(\.tct|button\.sw|button\.sw i|\.dots i|\.chip button|\.sendb|\.av|\.algrid button::before|\.box \.lb i|\.pin|\.hdot|\.nf \.knob|\.inkdot|\.inksz|\.inksz i|\.arow \.av|\.pin \.pi|\.pin\.unread::after|\.cav|\.fi\.unread::after|\.rail>button\[data-t\] \.tct|\.ltabs \[data-t\] \.tct|\.fsteps li \.ck|\.lrn-bars i|\.ccomp \.csend)$/;
   const pills = rules.filter((r) => /border-radius:\s*99px/.test(r.body)).flatMap((r) => r.sel.split(",").map((x) => x.replace(/\s+/g, " ").trim()));
   assert.deepEqual(pills.filter((x) => !round.test(x)), [], "a pill where a squared corner belongs");
 });

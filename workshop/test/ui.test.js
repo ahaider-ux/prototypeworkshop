@@ -91,13 +91,14 @@ test("ui: the left panel is three labelled tabs with sections", () => {
 // Found clicking through branching and merging:
 // - the activity feed's list was .acts, the same name as the banner's button row, which then stacked
 //   its buttons in a column and hung "Review and merge" off the banner;
-// - --lw/--rw lived on the stage, so the toasts (outside it) got none and sat over the top-left corner;
+// - the toasts' inset lived on the stage, so the toasts (outside it) got none and sat over the top-left corner;
 // - a field inside .afld-in drew its own ring inside the wrapper's: two rings.
 test("ui: branch banner, toast placement and field focus", () => {
   const css = read("app.css");
   assert.doesNotMatch(css, /(^|\n)\.acts\{[^}]*flex-direction:column/, "no bare .acts column rule");
   assert.match(read("panels.js"), /class="actfeed"/);
-  assert.match(css, /\.app\{--lw:\d+px;--rw:\d+px\}/, "panel widths are set on the whole app");
+  assert.match(css, /\.app\{--tr:calc\(264px \+ var\(--gutter\) \* 3\)\}/, "where the toasts sit (left of the docked right panel) is set on the whole app");
+  assert.match(css, /\.toasts\{right:var\(--tr\);top:56px\}/);
   assert.match(css, /\.afld-in input:focus-visible\{box-shadow:none\}/);
 });
 
@@ -121,12 +122,14 @@ test("ui: coming back to the home canvas shows it again, and Connect stays reach
   assert.match(home.slice(home.indexOf("destroy()")), /host\.classList\.remove\("hleaving"\)/);
 });
 
-// The slab is the logo's typeface. Titles, the home bar and empty states once used it too, which
-// made the app read heavy; the app's own type is the interface sans, and only the wordmark is slab.
-test("ui: the logo font is for the wordmark only", () => {
-  const uses = read("app.css").split("\n").filter((l) => l.includes("var(--display)")).map((l) => l.slice(0, l.indexOf("{")));
-  assert.deepEqual(uses.sort(), [".ilock", ".tlogo b.wm"]);
-  for (const f of ["app.js", "panels.js", "canvas.js", "home.js", "lib.js"]) assert.ok(!read(f).includes("--display"), `${f} sets the logo font`);
+// The wordmark is set in the interface face, as every title is: there is no display face of its own
+// (a slab, then a bold sans, were each tried for it and each made the app read as a second brand).
+test("ui: the wordmark is set in the interface face", () => {
+  const css = read("app.css");
+  assert.ok(!/--display|--serif/.test(css), "no display or serif token");
+  assert.match(css, /\.tlogo b\.wm\{font-family:var\(--fakt\);font-size:18px;font-weight:500\}/);
+  assert.match(css, /\.ilock\{[^}]*font:500 136px\/1 var\(--fakt\)/, "the intro's lockup is the same face and weight, so it lands on the header's");
+  for (const f of ["app.js", "panels.js", "canvas.js", "home.js", "lib.js"]) assert.ok(!/--display|--serif/.test(read(f)), `${f} sets a face of its own`);
 });
 
 // The comment peek greys its header's meta text with ".pinpeek .ph span", which outranked the
@@ -148,9 +151,9 @@ test("ui: the intro lands letter for letter on the header logo", () => {
   assert.ok(land.indexOf('li.textContent = "i"') < land.indexOf("getBoundingClientRect"), "swap before measuring");
   assert.match(land, /cubic-bezier\(\.65,0,\.25,1\)/);
   const css = read("app.css");
-  const flying = /\.ilock\.flying\{letter-spacing:([-.\d]+em)\}/.exec(css)?.[1];
-  const header = /\.tlogo b\.wm\{[^}]*letter-spacing:([-.\d]+em)/.exec(css)?.[1];
-  assert.ok(flying && flying === header, `the flying word's spacing (${flying}) must be the header's (${header})`);
+  // the lockup and the header's word are spaced alike: neither is tracked, so nothing shifts on landing
+  assert.ok(!/\.ilock[^{]*\{[^}]*letter-spacing/.test(css) && !/\.tlogo b\.wm\{[^}]*letter-spacing/.test(css), "the flying word and the header's are spaced alike");
+  assert.ok(!/letter-spacing:\s*-/.test(css), "no negative letter-spacing anywhere");
 });
 
 // The intro is product-led but restrained: the first version was a wall of ~20 app parts at once
@@ -309,7 +312,7 @@ test("ui: a canvas that fits stays centred; a bigger one returns to what you ope
 // Navigation works the way a file browser's does. The header's row is Home and the prototypes you
 // have open (files as tabs). The home's sidebar stays and holds the places: search (the command
 // palette), Home, Guides, Activity, what you opened last, and every project with its branches one
-// click away. It is the editor's own floating panel, so home and editor read as one app.
+// click away. It is a card on the shell, as the editor's panels are, so home and editor read as one app.
 test("ui: the home is an app shell: a sidebar that stays, files as tabs", () => {
   const app = read("app.js");
   const tabs = app.slice(app.indexOf("function renderTabs()"), app.indexOf("function closeTab"));
@@ -323,9 +326,11 @@ test("ui: the home is an app shell: a sidebar that stays, files as tabs", () => 
   const show = app.slice(app.indexOf("function showHome()"), app.indexOf("const goSection"));
   assert.ok(show.indexOf("S.homeSection = sec;") < show.indexOf("renderTabs();"));
   const css = read("app.css");
-  assert.match(css, /\.hside\{[^}]*border-radius:var\(--r-panel\);background:var\(--glass-bg\)/, "the editor's panel");
+  assert.match(css, /\.hside\{[^}]*width:241px;[^}]*border-radius:var\(--r-panel\);background:var\(--bg-base\);border:\.5px solid var\(--border-subtle\);box-shadow:var\(--sh-sm\)/, "the sidebar is a card on the shell");
+  assert.match(css, /\.hmain\{[^}]*border-radius:var\(--r-panel\);background:var\(--bg-layer\)/, "and so is the view beside it");
+  assert.match(css, /\.home\{[^}]*gap:var\(--gutter\);padding:0 var\(--gutter\) var\(--gutter\)\}/, "12 around and between them");
   assert.ok(!/\.hdock|\.hdpill|\.hpathbar/.test(css), "no floating bars left over");
-  assert.match(css, /\.home\{[^}]*background:none\}/, "Home sits on the app's one surface");
+  assert.match(css, /\.home\{[^}]*background:none\}/, "Home sits on the app's shell");
   assert.ok(!/\.pv-tag\.agent\{[^}]*--i-orange/.test(css), "agents are ink, as in the app");
 });
 
@@ -443,13 +448,17 @@ test("ui: the Home tab doesn't share the home page's class", () => {
   assert.ok(!/\.tab\.home\b/.test(read("app.css")));
 });
 
-// The editor has two states, switched in the header: Design (the canvas) and Prototype (one screen
-// as large as the window allows, running as the app, with a bar to move between screens and go
-// back). Run in a frame's title and P open Prototype on that frame; there is no separate Present.
+// The editor has two states: Design (the canvas) and Prototype (one screen as large as the window
+// allows, running as the app, with a bar to move between screens and go back). Prototype is a
+// button, not a mode of the canvas bar: it sits at the top of the right panel, where editors put
+// it. That button, Run in a frame's title and P open Prototype; there is no separate Present.
 test("ui: Design and Prototype are the editor's two states", () => {
   const html = read("index.html");
-  assert.ok(!/id="modeSw"/.test(html) && !/id="presentBtn"/.test(html), "one way in: the canvas bar's Prototype mode");
-  assert.match(html, /class="tbmodes" role="tablist"[^>]*>.*data-m="edit"[^>]*>.*Edit<\/button>.*data-m="mark"[^>]*>.*Mark up<\/button>.*data-m="proto"[^>]*>.*Prototype<\/button>/);
+  assert.ok(!/id="modeSw"/.test(html) && !/id="presentBtn"/.test(html));
+  assert.match(html, /class="tbmodes" role="tablist"[^>]*>.*data-m="edit"[^>]*>.*Edit<\/button>.*data-m="mark"[^>]*>.*Mark up<\/button><\/div>/);
+  assert.ok(!/data-m="proto"/.test(html), "the bar's modes are what you do on the canvas: Prototype is not one of them");
+  assert.match(html, /<div class="rtop"><button type="button" class="dbtn sm" id="interactBtn" data-tip="Run the selected frame · P">.*Prototype<\/button><button type="button" class="dbtn sm" id="shareBtn">Share<\/button>/, "Prototype and Share head the right panel");
+  assert.equal((html.match(/id="interactBtn"/g) || []).length, 1);
   const app = read("app.js");
   const fn = app.slice(app.indexOf("function present("), app.indexOf("function stopPresent"));
   assert.match(fn, /data-a="prev"[\s\S]*data-a="pick"[\s\S]*data-a="next"[\s\S]*Back to design/);
@@ -458,7 +467,8 @@ test("ui: Design and Prototype are the editor's two states", () => {
   const cv = read("canvas.js");
   assert.match(cv, /run\.onclick = \(e\) => \(e\.stopPropagation\(\), fire\("prototype", it\.id\)\);/);
   assert.match(cv, /if \(S\.presenting\) return fire\("exit-present"\);/);
-  assert.match(cv, /m\.dataset\.m === "proto" \? \$\("interactBtn"\)\.click\(\)/, "the Prototype mode runs the same way in");
+  assert.match(cv, /if \(k === "p" \|\| k === "P"\) return \$\("interactBtn"\)\.click\(\);/, "P is the same way in");
+  assert.match(cv, /\$\("interactBtn"\)\.onclick = \(\) => \{\s*if \(S\.presenting\) return fire\("exit-present"\);/);
   // one name for the action (Run) and one for the state (Prototype): nothing is still called Present
   for (const f of ["panels.js", "canvas.js", "app.js", "index.html"]) assert.ok(!/[>"]Present[<" ]/.test(read(f)), `${f} still offers "Present"`);
   const css = read("app.css");
@@ -505,15 +515,18 @@ test("ui: every Learn step after the intro ends in a real action", () => {
   assert.doesNotMatch(app, /Nothing here yet<\/b>[^`]*<\/div>`\)\);/, "the empty Activity page offers an action");
 });
 
-// The header is not a bar: it sits on the same surface as the canvas and the home, with no fill or rule.
-test("ui: the header has no solid background or bottom border", () => {
+// The header is not a bar of its own: it sits on the shell, 44 tall, with no fill or rule, and the
+// regions under it are the cards.
+test("ui: the header sits on the shell, with no fill or rule of its own", () => {
   const css = read("app.css");
   for (const m of css.matchAll(/(^|\n)\.top\{([^}]*)\}/g)) {
     assert.doesNotMatch(m[2], /background:(?!none)/, ".top paints no background");
     assert.doesNotMatch(m[2], /border-bottom/, ".top draws no rule");
   }
-  assert.match(css, /\.app\{[^}]*background:var\(--bg-canvas\)\}/, "the app's one surface runs up behind the header");
-  assert.match(css, /\.cv\{[^}]*background:none;/, "and the canvas is that surface, not a second one over it");
+  assert.match(css, /\.top\{height:44px;[^}]*padding:0 var\(--gutter\)\}/, "the one header height");
+  assert.match(css, /\.app\{[^}]*background:var\(--bg-shell\)\}/, "the shell runs up behind the header");
+  assert.match(css, /\.cv\{[^}]*background:none;/, "the canvas paints nothing of its own: its card does");
+  assert.match(css, /\.stage\{position:relative;border-radius:var\(--r-panel\);background:var\(--bg-base\);/, "the canvas is a card, a step off the shell");
 });
 
 // No handwriting in the app: notes and hints are set in the interface face like everything else.
@@ -558,7 +571,7 @@ test("ui: the home canvas goes deeper, level by level", () => {
   assert.match(css, /\.htile\.hdeep\{box-shadow:var\(--sh-card\),0 9px 0 -5px/, "a block with a level inside is a stack");
   assert.match(css, /\.htile\.hdeep\.chosen\{scale:1\.3;opacity:0;/, "entering it, the block grows and dissolves");
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\.htile\.hdeep\.chosen\{scale:none;opacity:1\}\}/);
-  for (const t of ["--sh-card-inv:", "--sh-card-inv-hi:"]) assert.equal(css.split(t).length - 1, 1, `${t} is defined once`);
+  for (const t of ["--sh-card:", "--sh-card-hi:"]) assert.equal(css.split(t).length - 1, 1, `${t} is defined once`);
 });
 
 // A frame is editable as it stands, as in Figma: the frame under the pointer and the selected one are
@@ -571,8 +584,7 @@ test("ui: frames are editable by default, and Run sits in the frame's title", ()
   assert.ok(!/fresh:/.test(cv) && !/d\.fresh/.test(cv), "no first-click-selects-the-screen rule");
   assert.match(cv, /class="blabel"[^`]*<button type="button" class="brun"/, "Run is in the title row");
   assert.ok(!/bplay|drawPlay/.test(cv), "no Play button over the middle of the frame");
-  assert.match(cv, /lb\.textContent = m === "prototype" \? "Stop" : "Run"/);
-  assert.match(read("index.html"), /<span class="lb">Run<\/span>/);
+  assert.ok(!/lb\.textContent = m === "prototype"/.test(cv), "the panel's Prototype button keeps its name");
 });
 
 // A frame that finishes loading under a pointer that isn't moving outlines the layer under it then,
@@ -585,8 +597,8 @@ test("ui: a frame that goes live under a still pointer outlines its layer", () =
 });
 
 // One place for each thing in the editor: branches are listed in the Layers tab only (not again in
-// the right panel or in a bar over Main), and Run is in each frame's title, always there, with the
-// tool bar offering only Stop while a frame runs. Asking an agent is the tool bar's main action.
+// the right panel or in a bar over Main), and Run is in each frame's title, always there. Asking an
+// agent is the canvas bar's first row: the bar is the box, so the field inside has no box of its own.
 test("ui: the editor shows each thing once", () => {
   const panels = read("panels.js");
   const page = panels.slice(panels.indexOf("function designPage"), panels.indexOf("// several boards and annotations"));
@@ -597,23 +609,24 @@ test("ui: the editor shows each thing once", () => {
   const mainBar = banner.slice(banner.indexOf("// Main with branches"));
   assert.ok(!/fire\("branch"/.test(mainBar), "creating a branch stays in the Branches list");
   const css = read("app.css");
-  assert.match(css, /\.tb #interactBtn:not\(\[aria-pressed="true"\]\)\{display:none\}/);
-  assert.match(css, /\.tbask\{[^}]*box-shadow:inset 0 0 0 1px var\(--border-default\)/);
+  assert.ok(!/\.tb #interactBtn/.test(css) && !/\.tbtx\b/.test(css), "nothing in the bar runs the prototype");
+  assert.match(css, /#tb\{[^}]*border-radius:16px;box-shadow:var\(--sh-chat\)/, "the bar is the composer: 16 round, with the composer's ring");
+  for (const m of css.matchAll(/(^|\n)\.tbask\{([^}]*)\}/g)) assert.doesNotMatch(m[2], /box-shadow|border:|background:(?!none)/, "the ask row has no box inside the bar's");
   assert.match(read("canvas.js"), /run\.classList\.toggle\("on", !it\.ghost && s\.w >= 120\);/, "Run doesn't come and go with the pointer");
 });
 
-// The brand is flat: one colour for the mark, no gloss, rim, glow or drop shadow; panels are nearly
-// solid with no bright top edge; blue is for selection and links, so switches and badges are ink;
-// and nothing blinks or pulses on its own.
+// The brand is flat: one colour for the mark, no gloss, rim, glow or drop shadow; surfaces are solid
+// (no glass, no blur); the accent is for selection and links, so switches and badges are ink; and
+// nothing blinks or pulses on its own.
 test("ui: the brand and chrome are flat and still", () => {
   const css = read("app.css");
   assert.match(css, /\.pinmark \.pl,\.pinmark \.ps,\.pinmark \.pr,\.pinmark \.ei\{display:none\}/);
   assert.ok(!/pinmark[^}]*drop-shadow/.test(css), "no shadow under the mark");
   assert.ok(!/\.tlogo:hover \.pinmark \.eye\{animation/.test(css), "the mark doesn't blink when hovered");
-  assert.match(css, /\.hdot\.on\{box-shadow:none\}/, "status lights don't glow");
-  assert.match(css, /--glass-a:\.94;--glass-blur:blur\(20px\);/);
-  assert.ok(!/--glass-spec:inset 0 1px 0 rgba\(255,255,255,\.85\)/.test(css), "no specular top edge");
-  assert.match(css, /--switch-on:#12161c;/, "switches are ink, not blue");
+  assert.ok(!/\.hdot[^{]*\{[^}]*box-shadow/.test(css), "status lights don't glow");
+  assert.ok(!/--glass|backdrop-filter|data-glass/.test(css.replace(/\/\*[\s\S]*?\*\//g, "")), "no glass: every surface is solid");
+  assert.ok(!/data-glass|ws-glass/.test(read("app.js")), "and no setting for it");
+  assert.match(css, /--switch-on:#161a1b;/, "switches are ink, not the accent");
   assert.ok(!/hpulse/.test(css), "thumbnails don't pulse while they load");
   assert.ok(!/harrive [0-9]+ms [^;]*var\(--d/.test(css), "home cards don't cascade in");
 });
@@ -659,8 +672,8 @@ test("ui: compare is readable and toasts don't cover the branch bar", () => {
   assert.match(app, /requestAnimationFrame\(\(\) => \(S\.compare \? fitPair\(\) : flyTo\(beforeCompare\)\)\);/);
   assert.match(read("canvas.js"), /export function fitPair\(opts\)/);
   const css = read("app.css");
-  assert.match(css, /\.has-banner:not\(\.ui-off\) \.toasts\{top:128px\}/);
-  assert.match(css, /\.toasts\{right:calc\(var\(--rw\) \+ 8px\);top:52px\}/, "and under the header's switch");
+  assert.match(css, /\.has-banner:not\(\.ui-off\) \.toasts\{top:120px\}/);
+  assert.match(css, /\.toasts\{right:var\(--tr\);top:56px\}/, "over the canvas, beside the right panel");
 });
 
 // Entering Prototype never shows a blank window: the screen's picture stays up until its page is,
@@ -671,24 +684,26 @@ test("ui: Prototype shows the screen's picture while its page loads", () => {
   assert.match(read("canvas.js"), /const list = S\.presenting \? pageBoards\(\)\.filter\(\(it\) => it\.id === S\.presenting\) : pageBoards\(\);/);
 });
 
-// The app once read cold: neutral greys and one sans everywhere. Its colours are tinted now, a
-// serif is kept for the few big moments, cards that sit a little off square like papers on a desk, and a
-// greeting on the home with the mark as a small character whose eye follows the pointer.
-test("ui: the app is airy, light and a little analogue", () => {
+// Atelier wears Libra's design system: its surfaces (shell, base, layer, input), its ink and its
+// faces. Ink is the main action; the accent is information and selection. What stays Atelier's own
+// is the character: cards that sit a little off square like papers on a desk, and a greeting on the
+// home with the mark as a small character whose eye follows the pointer.
+test("ui: the app wears Libra's tokens, and keeps its own character", () => {
   const css = read("app.css");
-  // a cool, light canvas and an ink with a little blue in it: tinted, never a neutral grey (the
-  // first palette read cold for being grey; a later one was warm paper). One flat surface: a sky
-  // gradient was tried behind the app and taken out.
-  assert.match(css, /--bg-canvas:#eef3f9;/);
-  assert.match(css, /--text-primary:#12161c;/);
-  assert.match(css, /\.app\{[^}]*background:var\(--bg-canvas\)\}/);
+  assert.match(css, /--text-primary:#161a1b;--text-primary-warm:#251f1a;--text-secondary:#57514b;--text-placeholder:#888989;/);
+  assert.match(css, /--bg-shell:#f4f4f4;--bg-base:#fafafa;--bg-layer:#ffffff;--bg-input:#f4f4f4;--bg-hover:#e9eaea;/);
+  assert.match(css, /--sh-field:0 0 0 1px rgba\(22,26,27,\.05\);--sh-sm:0 1px 2px rgba\(22,26,27,\.06\);--sh-md:0 4px 16px rgba\(22,26,27,\.09\);/);
+  assert.match(css, /--fakt:'Fakt','Fakt TT','Atelier Sans','Inter',/, "Fakt where it is installed, then Inter, then the system's");
+  assert.match(css, /\.app\{[^}]*background:var\(--bg-shell\)\}/);
   assert.ok(!/--bg-sky/.test(css) && !/\.app\{[^}]*gradient/.test(css), "no gradient behind the app");
-  assert.ok(!/#121212|#f1f1f0|#fafafa\b/i.test(css), "no neutral greys");
-  assert.ok(!/#f3f0e9|#1c1a17|#faf8f4/i.test(css), "none of the warm paper left behind");
-  assert.match(css, /\.tbask \.sendb\{background:var\(--text-accent\);color:var\(--on-accent\)\}/, "the one coloured action is sending a request");
-  assert.match(css, /--serif:ui-serif,/);
-  assert.match(css, /\.md-h h2,\.lrn-t h2,\.hl-h h1,\.pempty b\{font-family:var\(--serif\)/, "the serif is for the big moments");
-  assert.ok(!/\.(dbtn|createbtn|ghbtn|tab|pg|irow)[^{]*\{[^}]*var\(--serif\)/.test(css), "never on what you operate");
+  assert.ok(!/#12161c|#eef3f9|#f3f0e9|#1c1a17|#faf8f4/i.test(css), "none of the earlier palettes left behind");
+  assert.match(css, /\.sendb\{[^}]*background:var\(--bg-primary\);color:var\(--on-primary\)/, "sending is ink: there is no coloured primary");
+  assert.ok(!/\.tbask \.sendb\{[^}]*var\(--text-accent\)/.test(css));
+  // Ivar is for the greeting alone; everything else, titles included, is the interface face
+  const ivar = css.split("\n").filter((l) => l.includes("var(--ivar)")).map((l) => l.slice(0, l.indexOf("{")));
+  assert.deepEqual(ivar, [".hg-t h1"]);
+  assert.match(css, /\.hg-t h1\{[^}]*font:400 36px\/1\.1 var\(--ivar\)/);
+  assert.ok(!/font-weight:\s*700|font:\s*700/.test(css), "no bold: 500 for what you press, 400 for what you read");
   assert.match(css, /rotate:var\(--r,0deg\)/);
   assert.match(css, /\.htile\.hot\{z-index:2;scale:1\.02;rotate:0deg;/, "a card straightens under the pointer");
   assert.match(read("home.js"), /el\.style\.setProperty\("--r", `\$\{TILT\[Math\.abs\(idx \* 7 \+ 3\) % TILT\.length\]\}deg`\);/);
@@ -760,9 +775,12 @@ test("ui: asking happens under the canvas, and the answer hangs under the origin
   const app = read("app.js");
   const on = app.slice(app.indexOf('on("asked"'), app.indexOf('on("diff", () => S.view === "home"'));
   assert.match(on, /await loadWorkspace\(\);[\s\S]*fire\("studies", \{ rows: n \}\);/, "the new branch is shown under the page it came from");
-  // with nothing selected the inspector has nothing to say, bar a branch's changes; a page's name and brief are settings
-  assert.match(panels, /if \(!s\) return designPage\(body, pageEnv\(\), "changes"\);/);
-  assert.match(panels, /designPage\(body, env, "page"\);/);
+  // with nothing selected the right panel is about the page: its name and brief, a branch's changes,
+  // its theme and flows. There is no Design | Settings switch to find them behind.
+  assert.match(panels, /if \(!s\) return renderPage\(body\); \/\/ nothing selected: the page itself/);
+  const pg = panels.slice(panels.indexOf("function renderPage(body)"), panels.indexOf("function renderPage(body)") + 900);
+  assert.match(pg, /designPage\(body, env\);/);
+  assert.ok(!/rightTab/.test(panels + read("state.js") + read("app.js")) && !/id="rTabs"/.test(html), "one right panel, no tabs");
 });
 
 // What you grab to resize is an area around the selection (ui/hitareas.js), not the small squares
@@ -778,7 +796,7 @@ test("ui: a selection is resized by its areas, not its drawn squares", () => {
   assert.match(css, /\.blabel\{[^}]*pointer-events:none/);
   assert.match(css, /\.blabel \.n,\.blabel \.g,\.blabel \.brun\{pointer-events:auto\}/);
   assert.match(css, /\.rz\{z-index:1\}/);
-  assert.match(css, /\.rz\.nw\{border-top-left-radius:10px\}\.rz\.ne\{border-top-right-radius:10px\}\.rz\.se\{border-bottom-right-radius:10px\}\.rz\.sw\{border-bottom-left-radius:10px\}/, "a corner's area is rounded off on the outside");
+  assert.match(css, /\.rz\.nw\{border-top-left-radius:8px\}\.rz\.ne\{border-top-right-radius:8px\}\.rz\.se\{border-bottom-right-radius:8px\}\.rz\.sw\{border-bottom-left-radius:8px\}/, "a corner's area is rounded off on the outside");
   const cv = read("canvas.js");
   assert.match(cv, /for \(const k of SIDES\) \{\n\s*const d = h\(`<div class="rz \$\{k\}" data-h="\$\{k\}"><\/div>`\);/);
   assert.match(cv, /const rzOf = S\.tool === "move" && !S\.presenting \? eh \|\| br : null;/, "only with Select, for a layer or a frame");
@@ -848,21 +866,30 @@ test("ui: Home's cards don't pick up another thing's class", () => {
 });
 
 // Ease of use, after a reference the owner pointed to (its structure, not its look): every button
-// has a shape, each region has one main action, the side panel is a stack of titled sections that
-// fold, every control is named in a word, and what to do next sits on the canvas with its button.
+// has a shape, each region has one main action, the right panel is a card of titled sections that
+// fold, every control is named in a word, and what to do next sits at the foot of the left panel
+// with its button.
 test("ui: every button has a shape, every control a name, every section a card", () => {
   const css = read("app.css");
   const html = read("index.html");
   const panels = read("panels.js");
-  // buttons: the quiet one is outlined (bare words are for links); the other two are filled
-  assert.match(css, /\.ghbtn\{box-shadow:inset 0 0 0 1px var\(--border-default\)\}/);
+  // buttons, as Libra draws them: the main one is ink, the others a grey fill with a white edge and
+  // the field ring, and the quiet one is bare until hovered
+  assert.match(css, /\n\.dbtn,\.ddtrig\{background:var\(--bg-secondary\);border:\.5px solid var\(--border-white\);box-shadow:var\(--sh-field\);/);
+  assert.match(css, /\n\.createbtn\{background:var\(--bg-primary\);border:\.5px solid var\(--border-white\);/);
+  assert.match(css, /\n\.createbtn:hover\{background:var\(--bg-primary-hover\)\}/);
+  assert.match(css, /\n\.ghbtn\{box-shadow:none\}\n\.ghbtn:hover\{background:var\(--menu-hover\)\}/);
   // one main action per region: the header's, the banner's, the canvas bar's. Share is secondary.
   assert.match(html, /<button type="button" class="dbtn sm" id="shareBtn">Share<\/button>/);
   assert.equal((html.match(/class="createbtn[^"]*"/g) || []).length, 0, "the page ships no filled button: each level's main action is built where it is used");
-  // the right panel: a top card and one card per section, on the canvas
-  assert.match(html, /<div class="rtop"><div class="rhd">/);
-  assert.match(css, /\.rp\{background:none;[^}]*box-shadow:none;/);
-  assert.match(css, /\.rp \.rtop,\.rp \.isec\{background:var\(--glass-bg\);/);
+  // the right panel: one card, a 44px header and a section per thing, hairlines between
+  assert.match(html, /<aside class="rp"[^>]*>\s*<div class="rtop"><button/);
+  assert.match(css, /\.rtop\{height:44px;[^}]*border-bottom:1px solid var\(--border-subtle\)\}/);
+  assert.match(css, /\.isec\{[^}]*border-bottom:1px solid var\(--border-subtle\)\}/);
+  // what to do next: at the foot of the left panel, not in the canvas bar
+  const bar = html.slice(html.indexOf('id="tb"'), html.indexOf('<aside class="rp"'));
+  assert.ok(!/id="cprompt"/.test(bar), "the canvas bar is two rows: asking, then the tools");
+  assert.match(html, /<div class="lfoot" id="lFoot"><\/div>\s*<div class="cprompt" id="cprompt" role="status" hidden>/);
   // a section's title folds it, and what's folded is remembered
   const sec = panels.slice(panels.indexOf("const FOLD_KEY"), panels.indexOf("const row = "));
   assert.match(sec, /<button type="button" class="fold" aria-expanded="\$\{!shut\}">/);
@@ -912,12 +939,66 @@ test("ui: the inspector shows what the layer has", () => {
 // and type in one size and one family, so a number in a field and a word in a dropdown look alike.
 // Before, numbers were monospace, the Radius field was a white box holding a grey one, dropdowns
 // had a 10px corner beside 8px fields, and text sat 10px in on some fields and 12px on others.
-// The right panel is a full-height column over the canvas, drawn as separate cards. Its empty
-// space once took clicks: a branch row's Review and merge under it did nothing.
-test("ui: the right panel's empty space lets clicks through to the canvas", () => {
+// The panels are docked: cards beside the canvas, never over it. When they floated, the right
+// panel's empty space took clicks meant for the canvas under it, and a frame could sit half under a
+// panel. Now nothing is under them, so the canvas's view is its own whole width.
+test("ui: the panels are docked beside the canvas", () => {
   const css = read("app.css");
-  assert.match(css, /\n\.rp,\.rp \.pbody\{pointer-events:none\}/, "the column and its scroll area take no clicks");
-  assert.match(css, /\n\.rp>:not\(\.pbody\),\.rp \.pbody>\*\{pointer-events:auto\}/, "its cards do");
+  assert.match(css, /\n\.work\{position:relative;gap:var\(--gutter\);padding:0 var\(--gutter\) var\(--gutter\)\}/);
+  assert.match(css, /\n\.lp,\.rp\{border-radius:var\(--r-panel\);border:\.5px solid var\(--border-subtle\);box-shadow:var\(--sh-sm\);overflow:hidden\}/);
+  assert.match(css, /\n\.lp\{width:280px;background:var\(--bg-base\)\}\n\.rp\{width:264px;background:var\(--bg-layer\)\}/);
+  for (const m of css.matchAll(/(^|\n)(?:\.lp|\.rp|\.lp,\.rp)\{([^}]*)\}/g)) assert.doesNotMatch(m[2], /position:(absolute|fixed)|pointer-events:none/, "a panel is in the row, and takes its own clicks");
+  assert.ok(!/--lw|--rw/.test(css + read("canvas.js") + read("app.js")), "nothing measures the panels to keep clear of them");
+  const cv = read("canvas.js");
+  const view = cv.slice(cv.indexOf("export function viewRect()"), cv.indexOf("export function viewRect()") + 700);
+  assert.match(view, /return \{ x0: r, y0: banner, x1: cv\.clientWidth,/);
+});
+
+// On the Home canvas the greeting lies over the head of the view. A block of cards that fits was
+// centred in the whole view, so its first row sat under the greeting's button.
+test("ui: the home canvas keeps its cards clear of the greeting", () => {
+  const home = read("home.js");
+  assert.match(home, /export function mountHomeCanvas\(host, items, \{ open, actions = \[\], key = "", top = 0 \}\)/);
+  assert.match(home, /y: -\(bounds\.y0 \+ bounds\.y1\) \/ 2 \+ headroom\(\) \/ 2 \}/, "a block that fits is centred under the greeting");
+  assert.match(home, /const headroom = \(\) => \(bounds \? Math\.max\(0, Math\.min\(top, vh - \(bounds\.y1 - bounds\.y0\)\)\) : 0\);/, "never by more than the view can spare");
+  assert.match(read("app.js"), /homeCv\.setTop\(g \? g\.offsetTop \+ g\.offsetHeight \+ 16 : 0\);/);
+});
+
+// The team shares a space through git: everyone runs Atelier locally and Sync saves, picks up and
+// sends. The header's button says how much there is to send or pick up; nothing asks the remote
+// until the person does; a second click never starts a second sync; and people have names, so a
+// teammate's comment is not drawn as an agent's.
+test("ui: sync is one button and one dialog, and people have names", () => {
+  const html = read("index.html");
+  assert.match(html, /<button type="button" class="dbtn sm" id="syncBtn" hidden data-tip="Sync with the team">.*Sync<span class="tct" id="syncN" hidden><\/span><\/button>\s*<button type="button" class="dbtn sm agst cta" id="agentBtn"/, "beside the agent's status, hidden until the server answers");
+  const sync = read("sync.js");
+  assert.match(sync, /b\.hidden = !status;/, "a server without sync leaves no dead button");
+  assert.match(sync, /asking \|\|= api\("sync"\)/, "one status request at a time");
+  assert.match(sync, /if \(busy\) return;\s*busy = true;\s*const undo = pendingButton\(btn, label\);/, "one action at a time");
+  assert.ok(!/setInterval/.test(sync), "nothing polls the repository");
+  for (const route of ['api("sync", { method: "POST"', 'api("sync/init", { method: "POST"', 'api("sync/remote", { method: "POST"', 'api("sync/fetch", { method: "POST"', 'api("spaces/clone", { method: "POST"', 'api("me", { method: "POST"']) assert.ok(sync.includes(route), route);
+  assert.match(sync, /if \(!r\.ok\) return paint\(r\);/, "a sync that stopped says why in the dialog, with the files");
+  assert.match(sync, /go\.disabled = !st\.remote && !changed;/);
+  const app = read("app.js");
+  assert.match(app, /initSync\(\{ nameChanged: /);
+  assert.match(app, /\{ label: "Sync with the team", icon: IC\.sync, onClick: openSync \}/);
+  assert.match(app, /\{ label: "Open a team's space…", icon: IC\.fork, onClick: openClone \}/);
+  assert.match(app, /if \(ev\.kind !== "space"\) syncSoon\(\);/);
+  // names: "You" is how this person's own records read, never how anyone is told from an agent
+  const state = read("state.js");
+  assert.match(state, /export const isMe = \(who\) => !who \|\| who === "You" \|\| who === S\.ws\?\.me\?\.name;/);
+  assert.match(state, /export const byAgent = \(who, rec = null\) => rec\?\.agent === true \|\|/);
+  for (const f of ["canvas.js", "panels.js"]) assert.ok(!/!== "You"|=== "You"/.test(read(f)), `${f} compares a name with "You"`);
+});
+
+// A switch's rules were on a bare .sw, which is also the name of a selection's south-west corner
+// (.rz.sw, .hdl.sw): every selected frame showed a grey disc on that corner.
+test("ui: a switch's look doesn't reach a selection's corner", () => {
+  const css = read("app.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const bare = [...css.matchAll(/(^|[},\s])\.sw(?=[\s{,:[])/g)].length;
+  assert.equal(bare, 0, "every switch rule is on button.sw");
+  assert.match(css, /button\.sw\{width:36px;height:20px;border-radius:99px;background:var\(--switch-off\)/);
+  for (const f of ["panels.js", "app.js", "recipes.js"]) for (const m of read(f).matchAll(/<(\w+)[^>]*class="sw"/g)) assert.equal(m[1], "button", `${f}: a switch is a button`);
 });
 
 test("ui: inspector fields share one corner, tint, inset and type", () => {

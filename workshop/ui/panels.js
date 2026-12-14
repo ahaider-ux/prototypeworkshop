@@ -5,7 +5,7 @@
 // Right: Design (whatever is selected, or the page) and Prototype (how the page runs). The banner
 // across the canvas says which page this is and what to do with it.
 
-import { S, on, fire, boardsOf, itemsOf, isBranch, rootOf, familyOf, pageEnv, protoId, pageItems, pageOf, nearestBoard, screenName, plural, pageName, folderLabel, branchesOf, factsOf } from "./state.js";
+import { S, on, fire, boardsOf, itemsOf, isBranch, rootOf, familyOf, pageEnv, protoId, pageItems, pageOf, nearestBoard, screenName, plural, pageName, folderLabel, branchesOf, factsOf, isMe, byAgent, whoName } from "./state.js";
 import { branchStatus, branchesLine, versionRequests } from "./boardfacts.js";
 import { nameOf, nameFromSelector } from "./names.js";
 import { $, h, esc, api, toast, IC, dropdown, segmented, copyText, timeAgo, clamp, skeleton } from "./lib.js";
@@ -235,9 +235,8 @@ function unseenActivity() {
   try {
     seen = localStorage.getItem(seenKey()) || "";
   } catch {}
-  return S.activity.filter((e) => e.at > seen && e.by !== "You").length;
+  return S.activity.filter((e) => e.at > seen && !isMe(e.by)).length;
 }
-const AGENTISH = (by) => by && by !== "You" && !/^recipe trigger$/i.test(by);
 function renderActivity(body, foot, env) {
   const fam = new Set(familyOf(rootOf(env.id)?.id).map((x) => x.env.id));
   const list = S.activity.filter((e) => !e.env || fam.has(e.env)).slice(-200).reverse();
@@ -254,7 +253,7 @@ function renderActivity(body, foot, env) {
       box.append(h(`<div class="aday">${d === new Date().toDateString() ? "Today" : esc(new Date(e.at).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }))}</div>`));
     }
     const page = e.env && S.envs.get(e.env);
-    const r = h(`<div class="arow ${esc(e.kind)}"><span class="av${AGENTISH(e.by) ? " agent" : ""}">${esc((e.by || "S")[0].toUpperCase())}</span><div class="tx"><div><b>${esc(e.by || "Someone")}</b> <span class="tm">${esc(timeAgo(e.at))}</span></div><div class="msg">${esc(e.text)}</div>${page ? `<span class="brtag" role="link" tabindex="0">${isBranch(page) ? IC.fork : IC.board}${esc(pageName(page))}</span>` : ""}</div></div>`);
+    const r = h(`<div class="arow ${esc(e.kind)}"><span class="av${byAgent(e.by, e) ? " agent" : ""}">${esc((e.by || "S")[0].toUpperCase())}</span><div class="tx"><div><b>${esc(e.by || "Someone")}</b> <span class="tm">${esc(timeAgo(e.at))}</span></div><div class="msg">${esc(e.text)}</div>${page ? `<span class="brtag" role="link" tabindex="0">${isBranch(page) ? IC.fork : IC.board}${esc(pageName(page))}</span>` : ""}</div></div>`);
     const tag = r.querySelector(".brtag");
     if (tag) tag.onclick = () => fire("go", page.id);
     box.append(r);
@@ -561,8 +560,7 @@ function briefSec(env) {
     L.append(h(`<span class="lineage">Agents here read the brief of ${esc(root.name)}${root.brief ? `: “${esc(root.brief.slice(0, 120))}${root.brief.length > 120 ? "…" : ""}”` : ". It has none yet."}</span>`));
     return L;
   }
-  L.append(h(`<span class="lineage">What every agent reads first: what this is for, the design rules, and what to keep.</span>`));
-  const ta = h(`<textarea class="afld-ta u-h88" aria-label="Brief" maxlength="20000" placeholder="What it's for and who uses it. Which design system to keep to. What must not change.">${esc(root.brief || "")}</textarea>`);
+  const ta = h(`<textarea class="afld-ta u-h88" aria-label="Brief" maxlength="20000" placeholder="What agents read first: what it's for, which design system to keep to, what must not change.">${esc(root.brief || "")}</textarea>`);
   ta.addEventListener("blur", async () => {
     if (ta.value !== (root.brief || "")) (await patchEnv(root.id, { brief: ta.value })) && toast("Saved the brief", "Agents read it before every request");
   });
@@ -576,7 +574,7 @@ function decisionsSec(env) {
   const L = sec("Decisions", `<span class="tct">${ds.length}</span>`);
   L.append(h(`<span class="lineage">Every merge, with why. Agents read the recent ones.</span>`));
   for (const d of ds.slice(0, 20)) {
-    const r = h(`<div class="vrow"><span class="tx"><b>${esc(d.branchName)}</b>${d.note ? `<span class="nt">${esc(d.note)}</span>` : ""}<span>${esc(d.author || "You")} · ${esc(timeAgo(d.at))} · ${plural(d.applied || 0, "change")}</span></span></div>`);
+    const r = h(`<div class="vrow"><span class="tx"><b>${esc(d.branchName)}</b>${d.note ? `<span class="nt">${esc(d.note)}</span>` : ""}<span>${esc(whoName(d.author))} · ${esc(timeAgo(d.at))} · ${plural(d.applied || 0, "change")}</span></span></div>`);
     if (d.changes?.length) r.title = d.changes.join("\n");
     L.append(r);
   }
@@ -592,7 +590,7 @@ function renderHistory(head, body, env) {
   if (!vs) v.append(skeleton("Loading versions", 3));
   if (vs && !vs.length) v.append(h(`<div class="pempty u-p0"><b>No versions yet</b>Merges and agents save one before they change anything, and you can save one any time.</div>`));
   for (const x of vs || []) {
-    const vr = h(`<div class="vrow"><span class="n">V${x.n}</span><span class="tx"><b title="${esc(x.label)}">${esc(x.label)}</b><span>${esc(x.author || "You")} · ${esc(timeAgo(x.at))}</span></span><span class="va"><button type="button" class="ib24" aria-label="Restore version ${x.n}" data-tip="Restore">${IC.restore}</button><button type="button" class="ib24" aria-label="Copy version ${x.n}" data-tip="Copy as a new prototype">${IC.copy}</button></span></div>`);
+    const vr = h(`<div class="vrow"><span class="n">V${x.n}</span><span class="tx"><b title="${esc(x.label)}">${esc(x.label)}</b><span>${esc(whoName(x.author))} · ${esc(timeAgo(x.at))}</span></span><span class="va"><button type="button" class="ib24" aria-label="Restore version ${x.n}" data-tip="Restore">${IC.restore}</button><button type="button" class="ib24" aria-label="Copy version ${x.n}" data-tip="Copy as a new prototype">${IC.copy}</button></span></div>`);
     const [rb, fb] = vr.querySelectorAll(".ib24");
     rb.onclick = () => fire("restore-version", { id: env.id, n: x.n });
     fb.onclick = () => fire("fork-version", { id: env.id, n: x.n });
@@ -706,28 +704,23 @@ const row = (k, v, stack = false) => {
   return r;
 };
 
+// The right panel shows what's selected; with nothing selected it shows the page (its name, brief,
+// settings and, on a branch, its changes), as a design tool's panel does. There is no tab to choose.
 export function renderRight() {
   const body = $("rBody");
-  for (const x of document.querySelectorAll("#rTabs button")) {
-    x.classList.toggle("on", x.dataset.t === S.rightTab);
-    x.setAttribute("aria-selected", String(x.dataset.t === S.rightTab));
-  }
   const st = body.scrollTop;
   const ae = document.activeElement;
   const focusK = body.contains(ae) ? ae.dataset?.k : null;
   body.replaceChildren();
   if (!pageEnv()) return;
-  if (S.rightTab === "design") renderDesignInto(body);
-  else renderProto(body);
+  renderDesignInto(body);
   body.scrollTop = st;
   if (focusK) [...body.querySelectorAll("[data-k]")].find((x) => x.dataset.k === focusK)?.focus();
 }
-export function renderDesign() {
-  if (S.rightTab === "design") renderRight();
-}
+export const renderDesign = renderRight;
 function renderDesignInto(body) {
   const s = S.sel;
-  if (!s) return designPage(body, pageEnv(), "changes"); // nothing selected: nothing to inspect, bar a branch's changes
+  if (!s) return renderPage(body); // nothing selected: the page itself
   if (s.kind === "multi") return designMulti(body, selIds());
   if (s.kind === "board") return designBoard(body, s.item);
   if (s.kind === "el") return designEl(body, s);
@@ -748,7 +741,7 @@ async function patchEnv(id, patch) {
 }
 
 const fmt = (v, key = "") => (v === null || v === undefined || v === "" ? (key.startsWith("variant:") ? "default" : key.startsWith("text:") ? "original text" : "none") : String(v));
-function designPage(body, env, part) {
+function designPage(body, env) {
   const id = env.id;
   const branch = isBranch(env);
   const parent = branch ? S.envs.get(env.parent) : null;
@@ -761,8 +754,8 @@ function designPage(body, env, part) {
     else inp.value = env.name;
   });
   t.querySelector(".ib24").onclick = () => copyText(env.folder || "");
-  if (part === "page") body.append(t, briefSec(env));
-  if (branch && part === "changes") {
+  body.append(t, briefSec(env));
+  if (branch) {
     const L = sec("Changes on this branch");
     L.append(h(`<div class="lineage"><span>Branch of <b>${esc(pageName(parent))}</b>, made ${esc(timeAgo(env.branch?.at || env.created))}${env.author ? ` by ${esc(env.author)}` : ""}. It reads ${esc(pageName(parent))}'s files until it changes them.</span></div>`));
     if (env.archived) {
@@ -784,11 +777,12 @@ function designPage(body, env, part) {
     body.append(L);
   }
   // branches are listed once, in the Layers tab; what's on the page is its layers
-  const del = h(`<div class="isec u-wrap">${branch && !env.archived ? `<button type="button" class="dbtn sm" data-a="arch">Archive</button>` : ""}<button type="button" class="dbtn sm err" data-a="del">${IC.trash}${env.linked ? "Remove from Atelier" : `Delete ${branch ? "branch" : "prototype"}`}</button></div>`);
+  const del = h(`<div class="isec u-wrap"><button type="button" class="dbtn sm" data-a="tab">${IC.ext}Open in a new tab</button>${branch && !env.archived ? `<button type="button" class="dbtn sm" data-a="arch">Archive</button>` : ""}<button type="button" class="dbtn sm err" data-a="del">${IC.trash}${env.linked ? "Remove from Atelier" : `Delete ${branch ? "branch" : "prototype"}`}</button></div>`);
+  del.querySelector('[data-a="tab"]').onclick = () => window.open(`/present/${id}/`, "_blank", "noopener");
   del.querySelector('[data-a="del"]').onclick = () => fire("delete", id);
   const ar = del.querySelector('[data-a="arch"]');
   if (ar) ar.onclick = () => fire("archive", id);
-  if (part === "page") body.append(del);
+  body.append(del);
 }
 
 // several boards and annotations: line them up
@@ -932,9 +926,9 @@ function designBoard(body, bid) {
 }
 
 // ----- prototype: how this page runs -----
-function renderProto(body) {
+function renderPage(body) {
   const env = pageEnv();
-  designPage(body, env, "page"); // the page's name, its brief and removing it are settings
+  designPage(body, env); // the page's name, its brief, a branch's changes, and removing it
   const last = body.lastElementChild; // the remove buttons go to the end
   envSettings(body, env);
   const cat = env.catalog?.screens?.length ? env.catalog : rootOf(env.id)?.catalog;
@@ -950,26 +944,12 @@ function renderProto(body) {
     }
     body.append(F);
   }
-  const I = sec("Prototype");
-  I.append(h(`<span class="lineage">Prototype shows one screen as large as the window allows, running as the app, so you can click through it. Switch with Design and Prototype at the top, Run in a frame's title, or P.</span>`));
-  const pl = h(`<button type="button" class="createbtn sm u-start">${IC.play}Open in Prototype</button>`);
-  pl.onclick = () => $("interactBtn").click();
-  I.append(pl);
-  body.append(I);
-  const P = sec("Run and share");
-  const acts = h(`<div class="u-wrap"><button type="button" class="dbtn sm" data-a="pr">${IC.play}Run</button><button type="button" class="dbtn sm" data-a="sh">${IC.share}Share</button><button type="button" class="dbtn sm" data-a="tab">${IC.ext}New tab</button></div>`);
-  acts.querySelector('[data-a="pr"]').onclick = () => fire("present", S.sel?.kind === "board" ? S.sel.item : pageItems("board")[0]?.id);
-  acts.querySelector('[data-a="sh"]').onclick = () => fire("share", env.id);
-  acts.querySelector('[data-a="tab"]').onclick = () => window.open(`/present/${env.id}/`, "_blank", "noopener");
-  P.append(acts);
-  body.append(P);
   if (last) body.append(last);
 }
 
 function envSettings(body, env) {
   const cat = env.catalog?.variants?.length ? env.catalog : rootOf(env.id)?.catalog || env.catalog;
   const e1 = sec("Theme and variants");
-  e1.append(h(`<span class="lineage u-up4">Every screen on ${esc(pageName(env))} shows these.${!isBranch(env) ? " To compare one, create a branch and change it there." : ""}</span>`));
   e1.append(row("Theme", segmented([{ label: "Light", value: "light" }, { label: "Dark", value: "dark" }, { label: "System", value: "system" }], env.theme, async (v) => {
     for (const r of boardsLive(env.id)) r.setTheme(v);
     await patchEnv(env.id, { theme: v });
@@ -1423,7 +1403,7 @@ function designInk(body, it) {
     }
   };
   const on = it.board && S.items.get(it.board);
-  const t = sec(PENS[it.pen]?.label || "Drawing", `<span class="tokname">${esc(it.author || "You")} · ${esc(timeAgo(it.updatedAt || it.createdAt))}</span>`);
+  const t = sec(PENS[it.pen]?.label || "Drawing", `<span class="tokname">${esc(whoName(it.author))} · ${esc(timeAgo(it.updatedAt || it.createdAt))}</span>`);
   t.append(h(`<span class="lineage">${on ? `Drawn on ${esc(screenName(on))}; it moves with that screen.` : "Drawn on the canvas."} Agents see it in list_canvas.</span>`));
   const dots = h(`<div class="sws" role="radiogroup" aria-label="Ink"></div>`);
   for (const c of INKS) {
@@ -1479,7 +1459,7 @@ function designAnnotation(body, id) {
   if (it.type === "ink") return designInk(body, it);
   if (it.type === "web" || it.type === "image") return designEmbed(body, it);
   const kind = { note: "Note", box: "Highlight", arrow: "Arrow" }[it.type];
-  const t = sec(kind, `<span class="tokname">${esc(it.author || "You")} · ${esc(timeAgo(it.updatedAt || it.createdAt))}</span>`);
+  const t = sec(kind, `<span class="tokname">${esc(whoName(it.author))} · ${esc(timeAgo(it.updatedAt || it.createdAt))}</span>`);
   const save = async (patch) => {
     try {
       const next = await api(`canvas/items/${id}`, { method: "PATCH", body: patch });
@@ -1716,7 +1696,6 @@ export function initPanels() {
   requestAnimationFrame(() => movePill(false));
   document.fonts?.ready.then(() => movePill(false));
   document.fonts?.addEventListener?.("loadingdone", () => movePill(false));
-  for (const b of document.querySelectorAll("#rTabs button")) b.addEventListener("click", () => ((S.rightTab = b.dataset.t), renderRight()));
   on("left-tab", (t) => ((S.leftTab = t), renderLeft()));
   on("sel", () => {
     renderLeft();
@@ -1728,7 +1707,7 @@ export function initPanels() {
     if (S.sel?.item === id) renderRight();
   });
   on("recipes", () => S.leftTab === "recipes" && renderLeft());
-  on("catalog", () => (S.leftTab === "screens" && renderLeft(), S.rightTab === "prototype" && renderRight()));
+  on("catalog", () => (S.leftTab === "screens" && renderLeft(), !S.sel && renderRight()));
   on("env-meta", (id) => {
     forgetOverrides(id);
     S.diffs.delete(id);
@@ -1742,7 +1721,7 @@ export function initPanels() {
     if (!S.sel && (id === S.page || S.envs.get(id)?.parent === S.page)) renderRight();
   });
   on("styles-changed", () => S.sel?.kind === "el" && renderDesign());
-  on("focus-label", () => ((renderDesign.focusLabel = true), (S.rightTab = "design"), renderRight()));
+  on("focus-label", () => ((renderDesign.focusLabel = true), renderRight()));
   // asking is the box under the canvas: put the words there (when there are some) and the cursor in it
   on("ask-agent", ({ prompt } = {}) => {
     S.draftSel = true;

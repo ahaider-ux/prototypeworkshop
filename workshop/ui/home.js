@@ -45,7 +45,8 @@ const memory = new Map();
 // (import, connect a folder, connect an AI tool) as placeholder cards, and the guides (art(): their
 // picture) — all real, so the field never needs made-up content to look full. cue is what the
 // pointer says over it ("Start", "Learn"; a prototype says "Open"). key names the space.
-export function mountHomeCanvas(host, items, { open, actions = [], key = "" }) {
+// top: room kept clear at the head of the view (the greeting lies there): a block that fits is centred under it.
+export function mountHomeCanvas(host, items, { open, actions = [], key = "", top = 0 }) {
   const root = h(`<div class="hcanvas" role="region" aria-label="Prototypes. Drag to look around."><div class="hworld"></div><div class="hcur" aria-hidden="true"><span class="hcl"><b></b></span></div><div class="hhint" aria-hidden="true">Drag to look around</div></div>`);
   const world = root.querySelector(".hworld");
   const cur = root.querySelector(".hcur");
@@ -81,7 +82,9 @@ export function mountHomeCanvas(host, items, { open, actions = [], key = "" }) {
       bounds = { x0: Math.min(...xs) * CW - CW / 2, x1: Math.max(...xs) * CW + CW / 2, y0: Math.min(...ys) * CH - CH / 2, y1: Math.max(...ys) * CH + CH / 2 };
     }
   }
-  const middle = () => (bounds && !wrap ? { x: -(bounds.x0 + bounds.x1) / 2, y: -(bounds.y0 + bounds.y1) / 2 } : { x: 0, y: 0 });
+  const middle = () => (bounds && !wrap ? { x: -(bounds.x0 + bounds.x1) / 2, y: -(bounds.y0 + bounds.y1) / 2 + headroom() / 2 } : { x: 0, y: 0 });
+  // the greeting's room, as far as the view can spare it: a block taller than what's left is centred in the whole view
+  const headroom = () => (bounds ? Math.max(0, Math.min(top, vh - (bounds.y1 - bounds.y0))) : 0);
   // everything is on screen at once: there's nowhere to go, so the group stays centred
   const fitsView = () => !wrap && !!bounds && bounds.x1 - bounds.x0 <= vw && bounds.y1 - bounds.y0 <= vh;
   const sizeOf = () => CARD;
@@ -555,6 +558,12 @@ export function mountHomeCanvas(host, items, { open, actions = [], key = "" }) {
   }
 
   return {
+    // how much room the greeting takes at the head of the view
+    setTop(px) {
+      if (px === top) return;
+      top = px;
+      if (fitsView() && !drag && !glide && !leaving) (Object.assign(cam, middle()), apply());
+    },
     // new data (names, counts, pictures) without moving the camera
     update(next, nextActions = null) {
       const was = list.map((x) => x.id).join();

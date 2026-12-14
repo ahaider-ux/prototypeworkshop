@@ -4,7 +4,7 @@
 // screens above the branch's, live. Design mode puts a hit layer over each board to select elements
 // inside it; Interact hands the pointer to the page.
 
-import { S, on, fire, itemsOf, isBranch, screenName, pageItems, pageEnv, plural, branchesOf, factsOf, pageName } from "./state.js";
+import { S, on, fire, itemsOf, isBranch, screenName, pageItems, pageEnv, plural, branchesOf, factsOf, pageName, isMe, byAgent, whoName } from "./state.js";
 import { studyRows, branchStatus, branchCounts } from "./boardfacts.js";
 import { resizeAreas, resizeFrom, SIDES } from "./hitareas.js";
 import { nameOf } from "./names.js";
@@ -76,13 +76,10 @@ export const toScreen = (w) => ({ x: w.x * S.cam.z + S.cam.x, y: w.y * S.cam.z +
 // the part of the canvas the rulers, the page banner and the toolbar don't cover
 export function viewRect() {
   if ($("frame").classList.contains("present")) return { x0: 0, y0: 0, x1: cv.clientWidth, y1: cv.clientHeight - 60 }; // Prototype: the whole window, above its bar
-  // the panels float over the canvas: the view is the part between them
-  const st = getComputedStyle($("stage"));
-  const lw = parseFloat(st.getPropertyValue("--lw")) || 0,
-    rw = parseFloat(st.getPropertyValue("--rw")) || 0;
+  // the panels are docked beside the canvas, so the view is its whole width, under the banner and above the bar
   const r = S.rulers === false ? 0 : RULER;
   const banner = $("banner").childElementCount ? 84 : r;
-  return { x0: lw + r, y0: banner, x1: cv.clientWidth - rw, y1: cv.clientHeight - (($("tb")?.offsetHeight || 96) + 36) }; // above the canvas bar (its modes and their tools)
+  return { x0: r, y0: banner, x1: cv.clientWidth, y1: cv.clientHeight - (($("tb")?.offsetHeight || 96) + 36) };
 }
 
 function boardAtPoint(p) {
@@ -363,7 +360,7 @@ export function sync() {
       el.style.width = it.w + "px";
       const tx = el.querySelector(".tx");
       if (!tx.isContentEditable && tx.textContent !== it.text) tx.textContent = it.text || "";
-      el.querySelector(".by").textContent = `${it.author || "You"} · ${timeAgo(it.updatedAt || it.createdAt)}`;
+      el.querySelector(".by").textContent = `${whoName(it.author)} · ${timeAgo(it.updatedAt || it.createdAt)}`;
     } else {
       el.style.width = it.w + "px";
       el.style.height = it.h + "px";
@@ -1067,9 +1064,6 @@ export function setMode(m) {
   if (m === "design") S.playing = null; // back to designing: the frame that was playing stops
   cv.classList.toggle("mode-design", m === "design");
   cv.classList.toggle("mode-prototype", m === "prototype");
-  $("interactBtn").setAttribute("aria-pressed", String(m === "prototype"));
-  const lb = $("interactBtn").querySelector(".lb");
-  if (lb) lb.textContent = m === "prototype" ? "Stop" : "Run";
   if (m === "prototype") {
     setHover(null, null);
     if (S.sel?.kind === "el") selectBoard(S.sel.item, { quiet: true });
@@ -1506,7 +1500,7 @@ export function drawHud() {
     p.querySelector(".pi").textContent = (c.author || "?")[0].toUpperCase();
     p.querySelector(".pn").textContent = n ? String(n + 1) : "";
     p.setAttribute("aria-label", `Comment by ${c.author || "someone"}${n ? `, ${n + 1} messages` : ""}${c.resolved ? ", resolved" : ""}`);
-    p.classList.toggle("agent", !!c.author && c.author !== "You");
+    p.classList.toggle("agent", byAgent(c.author, c));
     p.classList.toggle("unread", isUnread(c));
     p.classList.toggle("done", !!c.resolved);
     p.classList.toggle("on", pop?.kind === "thread" && pop.id === c.id);
@@ -1812,7 +1806,7 @@ const seenMap = () => {
 };
 const threadOf = (id) => [S.comments.find((x) => x.id === id), ...S.comments.filter((r) => r.parent === id)].filter(Boolean);
 export function isUnread(c) {
-  const last = threadOf(c.id).filter((m) => m.author && m.author !== "You").map((m) => m.createdAt).sort().pop();
+  const last = threadOf(c.id).filter((m) => m.author && !isMe(m.author)).map((m) => m.createdAt).sort().pop(); // a teammate's or an agent's, not your own
   return !!last && last > (seenMap()[c.id] || "");
 }
 function markSeen(id) {
@@ -1822,7 +1816,7 @@ function markSeen(id) {
     localStorage.setItem(SEEN_KEY, JSON.stringify(m));
   } catch {}
 }
-const avatar = (who) => `<span class="cav${who && who !== "You" ? " agent" : ""}">${esc((who || "?")[0].toUpperCase())}</span>`;
+const avatar = (who, rec = null) => `<span class="cav${byAgent(who, rec) ? " agent" : ""}">${esc((who || "?")[0].toUpperCase())}</span>`;
 let pinDrag = null;
 let peekEl = null;
 function hidePeek() {
@@ -1837,7 +1831,7 @@ function wirePin(p, id) {
     if (!c) return;
     hidePeek();
     const n = S.comments.filter((r) => r.parent === id).length;
-    peekEl = h(`<div class="pinpeek" role="tooltip"><div class="ph">${avatar(c.author)}<b>${esc(c.author || "Someone")}</b><span>${esc(timeAgo(c.createdAt))}</span></div><p>${esc(c.text)}</p>${n ? `<span class="pr">${plural(n, "reply", "replies")}</span>` : ""}</div>`);
+    peekEl = h(`<div class="pinpeek" role="tooltip"><div class="ph">${avatar(c.author, c)}<b>${esc(c.author || "Someone")}</b><span>${esc(timeAgo(c.createdAt))}</span></div><p>${esc(c.text)}</p>${n ? `<span class="pr">${plural(n, "reply", "replies")}</span>` : ""}</div>`);
     cv.append(peekEl);
     const r = p.getBoundingClientRect(),
       cr = cv.getBoundingClientRect(),
@@ -1893,7 +1887,7 @@ function wirePin(p, id) {
 // one composer for a new comment and for replies: grows as you type, Enter posts, Shift+Enter
 // starts a new line, Esc cancels; "Agent fixes this" also sends it to an agent as a request
 function composer({ placeholder, agentToggle = false, onPost }) {
-  const el = h(`<div class="ccomp">${avatar("You")}<div class="cbox"><textarea rows="1" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}"></textarea><div class="cbar">${agentToggle ? `<button type="button" class="cagent" aria-pressed="false" data-tip="Also send it to an agent, pinned to this spot">${IC.agent}Agent fixes this</button>` : ""}<span class="sp"></span><button type="button" class="csend" aria-label="Post" disabled>${IC.send}</button></div></div></div>`);
+  const el = h(`<div class="ccomp">${avatar(S.ws?.me?.name || "You")}<div class="cbox"><textarea rows="1" aria-label="${esc(placeholder)}" placeholder="${esc(placeholder)}"></textarea><div class="cbar">${agentToggle ? `<button type="button" class="cagent" aria-pressed="false" data-tip="Also send it to an agent, pinned to this spot">${IC.agent}Agent fixes this</button>` : ""}<span class="sp"></span><button type="button" class="csend" aria-label="Post" disabled>${IC.send}</button></div></div></div>`);
   const ta = el.querySelector("textarea"),
     send = el.querySelector(".csend"),
     ag = el.querySelector(".cagent");
@@ -1972,7 +1966,7 @@ export function openThread(id) {
   const all = S.comments.filter((x) => !x.parent && x.env === c.env && (S.showResolved || !x.resolved || x.id === id));
   const at = all.findIndex((x) => x.id === id);
   const replies = S.comments.filter((r) => r.parent === id);
-  const msg = (x, first) => `<div class="cm" data-id="${esc(x.id)}">${avatar(x.author)}<div class="tx"><div class="mh"><b>${esc(x.author || "Someone")}</b><i>${esc(timeAgo(x.createdAt))}</i>${!first ? `<button type="button" class="ib24 mdel" aria-label="Delete this reply" data-tip="Delete reply">${IC.trash}</button>` : ""}</div><p>${esc(x.text)}</p></div></div>`;
+  const msg = (x, first) => `<div class="cm" data-id="${esc(x.id)}">${avatar(x.author, x)}<div class="tx"><div class="mh"><b>${esc(x.author || "Someone")}</b><i>${esc(timeAgo(x.createdAt))}</i>${!first ? `<button type="button" class="ib24 mdel" aria-label="Delete this reply" data-tip="Delete reply">${IC.trash}</button>` : ""}</div><p>${esc(x.text)}</p></div></div>`;
   const el = h(`<div class="pop cpop" role="dialog" aria-label="Comment thread">
     <div class="phd"><span class="pt">${c.resolved ? `<span class="tagro ok">Resolved</span>` : "Comment"}${all.length > 1 ? `<span class="pc">${at + 1} of ${all.length}</span>` : ""}</span>
       <button type="button" class="ib24" data-a="prev" aria-label="Previous comment" data-tip="Previous · ←" ${all.length < 2 ? "disabled" : ""}>${IC.chev.replace("<svg", '<svg class="u-rot90"')}</button>
@@ -3309,10 +3303,10 @@ export function initCanvas() {
     }, 0),
   );
   for (const b of document.querySelectorAll("#tb [data-tool]")) b.addEventListener("click", () => setTool(b.dataset.tool));
-  // the modes: Edit and Mark up choose a tool of that kind; Prototype shows the screen to click through
-  for (const m of document.querySelectorAll("#tb .tbmodes [data-m]")) m.addEventListener("click", () => (m.dataset.m === "proto" ? $("interactBtn").click() : setTool(m.dataset.m === "mark" ? lastMark : "move")));
-  // Prototype (P, the header's switch): the selected frame, or the one in the middle of the view,
-  // fills the window to click through; pressed again, back to Design
+  // the modes: Edit and Mark up choose a tool of that kind
+  for (const m of document.querySelectorAll("#tb .tbmodes [data-m]")) m.addEventListener("click", () => setTool(m.dataset.m === "mark" ? lastMark : "move"));
+  // Prototype (P, the button over the right panel): the selected frame, or the one in the middle of
+  // the view, fills the window to click through; pressed again, back to Design
   $("interactBtn").onclick = () => {
     if (S.presenting) return fire("exit-present");
     if (S.playing || S.mode === "prototype") return stopPlaying();
