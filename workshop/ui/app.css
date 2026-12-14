@@ -1403,6 +1403,7 @@ html[data-intro] .app{visibility:hidden}
 /* Sync: the header's button carries a count when there is something to send or pick up; the
    dialog lists the files a sync stopped on */
 #syncBtn .tct{margin-left:2px}
+.syaddr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .syfiles{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font:400 12px/1.3 var(--mono);color:var(--text-secondary);word-break:break-all}
 /* a status light: off is a quiet grey dot, on is its colour (no glow) */
 .hdot{width:6px;height:6px}

@@ -1,6 +1,7 @@
 # Atelier
 
-Atelier is a studio for an HTML prototype. The design is not made here: your real prototype is the
+Atelier is Libra's studio for HTML prototypes: one place for a team to keep several prototypes,
+branch off them, and work on them with each other and with coding agents. The design is not made here: your real prototype is the
 original (**Main**), every idea is a **branch** beside it, people and coding agents make the
 branches, and the team **reviews and merges** what works.
 
@@ -11,6 +12,9 @@ with notes, highlights, arrows and comments, see it **side by side** with Main a
 branches, then review and merge it. Coding agents (Claude Code or your own harness) work on the same
 files, read your annotations, and do their work on branches you merge. Ask for two or three
 **versions** of a change and each agent works on its own branch, hung in a row under Main.
+
+A team shares a space through git: everyone runs Atelier on their own computer, and **Sync** in the
+header saves your changes, picks up the team's and sends yours (see "Share a space with git").
 
 Bring your own projects: **connect any folder** on your computer as a **space** and Atelier finds
 the prototypes in it and works on them where they are. The repository's own workspace, with
@@ -139,6 +143,12 @@ A team runs Atelier on their own computers and shares a space through git. Git c
 space as it is on disk. Atelier's branches stay what they are, folders under `envs/`: they are not
 git branches, and a sync works on whichever git branch the folder is on.
 
+In the app, **Sync** in the header says where the space stands (a count of what there is to send
+or pick up, as of the last check) and opens one dialog: your name, what's on this computer, what's
+new from the team (**Check now** asks the remote), the repository's address, and **Sync now**. A
+space that isn't shared yet offers **Start sharing**. The space menu's **Open a team's space…**
+clones a repository and opens it. Nothing reaches the network on its own. The same from a terminal:
+
 ```bash
 node bin/workshop.js sync                      # commit, pick up the team's work, send yours
 node bin/workshop.js clone <url> [folder]      # join: clone the team's repository and open it
@@ -182,16 +192,17 @@ name. Agents have `sync_status` and `sync_space`, and sync only when you ask the
 | **Notes** (from the Activity tab) | Every note, highlight and comment on this page, or on all of the prototype's pages. |
 | **Versions** (from the Activity tab) | Versions of this page (restore one, or copy it as a new prototype) and the branches merged so far. |
 | **Page banner** | Across the top of the canvas: which page this is. On a page with open branches (Main, usually): how they stand, and **Side by side** (each branch's screens in a row under the page's, with the branch's name, where it stands, Open, and Review and merge). On a branch: how many changes and conflicts, **Compare with main** (main's screens above the branch's, both live), **Update from main** and **Review and merge**. |
-| **Design** (right) | Whatever is selected: the page (its changes, or its branches when it's main), a frame (screen, state, size), an element (see below) or an annotation. |
-| **Settings** (right) | How this page runs: theme and variants, its flows (place one or play it in a new tab), Run and Share. The zoom is next to the tabs. |
+| **Right panel** | One panel, no tabs. Its header has **Prototype**, **Share** and the zoom. Under it: the inspector for whatever is selected (a frame, an element, an annotation), and the page itself when nothing is: its name and brief, a branch's changes, theme and variants, its flows, open in a new tab, archive and delete. |
+| **Sync** (header) | Where the space stands against the team's repository, and the dialog that syncs it. |
 | **Review and merge** | Every change — settings, design overrides, files — with main's value and the branch's. Where main changed the same thing since the branch was made, pick which side wins. Merging saves main as a version first and archives the branch. |
 
-The canvas bar has two rows: what you're doing, then that mode's tools, each with its name.
+The panels are docked beside the canvas, never over it. The canvas bar has two rows: the ask box,
+then what you're doing and that mode's tools, each with its name.
 **Edit**: **V** select, **H** hand, **F** frame, **L** bring in a link or picture. **Mark up**:
 **N** note, **B** highlight (drag a box), **A** arrow (drag from a note, box or board to what it's
-about), **C** comment on a board, **D** draw. **Prototype** (**P**) runs the selected screen as the
-app, as large as the window allows. Pressing a tool's key switches to its mode. **Ask agent** is
-always on the right of the bar.
+about), **C** comment on a board, **D** draw. Pressing a tool's key switches to its mode. **Prototype**, the
+button at the head of the right panel (**P**), runs the selected screen as the app, as large as the
+window allows.
 
 ## Asking for a change
 
@@ -238,7 +249,7 @@ them all):
 - **Right-click** anything for what you can do with it.
 - **View**: **⌘Y** outlines every element on the live boards, **⇧R** shows or hides the rulers.
 - **Draw** (**D**): give notes by hand, the way an atelier marks up a fitting — circle the problem,
-  underline what works, cross out what goes. A glass tray above the toolbar holds the marker, pen,
+  underline what works, cross out what goes. A tray above the toolbar holds the marker, pen,
   pencil and highlighter (**1–4**), the eraser (**E**, takes away whole marks), eight inks and three
   weights (**[ ]**). Hold **⇧** for a straight line. A mark drawn over a screen moves with it; marks
   can be selected, moved, recoloured, undone and removed like anything else, and agents see them in
@@ -490,17 +501,18 @@ npm test
 
 ## Look and Libra assets
 
-Atelier has its own quiet, airy look (light only), so the prototype on the canvas is the
-only thing that looks like a product. The inspector's swatches show the prototype's own tokens.
+Atelier wears Libra's design system, because it is a Libra product: a grey shell with 12px between
+its regions, every region a 12-round card (Home's sidebar and view, the editor's panels and canvas),
+one 44px header height, ink for the main action, grey fills for the rest, and Libra's type ramp and
+tokens (the block at the top of `ui/app.css`). It is light only. No font files are in this
+repository: the interface is set in Fakt where it is installed and in Inter otherwise. The
+inspector's swatches show the prototype's own tokens.
 
-Its chrome follows iOS 27's Liquid Glass: the canvas runs underneath, and the panels, toolbar, page
-banner, menus and dialogs float above it as glass with capsule controls and concentric corners.
-Workspace menu → **Glass** sets how clear it is (clear, balanced, frosted); reduced-transparency
-settings make it solid. The inspector's controls follow DialKit: each number is a bar with its label
-and value inside — drag or click it to set (bars with a range fill to the value), click the number
-to type, arrow keys to step. Every field in the inspector is the same bar (one height, corner, tint
-and inset), with labels in grey, values in ink, and numbers in the interface font so they line up.
-
+The inspector's controls follow DialKit: each number is a bar with its label and value inside —
+drag or click it to set (bars with a range fill to the value), click the number to type, arrow keys
+to step. Every field in the inspector is the same bar (one height, corner, tint and inset), with
+labels in grey, values in ink, and numbers in the interface font so they line up.
 
 The Libra logo, icons, design tokens and the Fourth Age prototype belong to Libra. They are not
 covered by this repository's open-source licence and are not for reuse outside this project.
+Libra's font files, logo and icons are not in this folder.

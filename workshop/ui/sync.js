@@ -50,6 +50,13 @@ export function renderSyncBtn() {
   n.hidden = !f.count;
 }
 
+// What went wrong goes in the dialog's body, whole. It was a hint in the footer, which is one line:
+// "Leave the password or token out of the addres…" cut the sentence a person had to act on.
+const say = (body, msg) => {
+  body.querySelector("[data-err]")?.remove();
+  if (msg) body.prepend(h(`<div class="shnote err" role="alert" data-err>${IC.info}<div><b>${esc(msg)}</b></div></div>`));
+};
+
 const nameField = () => {
   const me = S.ws?.me || { name: "You", from: "default" };
   const el = h(`<label class="fld"><span class="lr">Your name<span class="hint">On your comments and changes</span></span><div class="afld-in"><input id="syName" maxlength="40" autocomplete="name" value="${esc(me.from === "default" ? "" : me.name)}" placeholder="Ada Lovelace"></div></label>`);
@@ -77,29 +84,32 @@ export async function openSync() {
   const md = modal(
     `<div class="md-h"><div class="tt"><h2>Sync with the team</h2><p>Saves your changes, picks up the team's and sends yours, through git.</p></div><button type="button" class="ib32" data-a="x" aria-label="Close">${IC.x}</button></div>
     <div class="md-b u-gap16" id="syB"></div>
-    <div class="md-f"><span class="fhint" id="syHint"></span><span class="sp"></span><button type="button" class="ghbtn" data-a="x2">Close</button><button type="button" class="createbtn" data-a="go" hidden></button></div>`,
+    <div class="md-f"><button type="button" class="ghbtn" data-a="x2">Close</button><button type="button" class="createbtn" data-a="go" hidden></button></div>`,
   );
   const body = $("syB");
   const go = md.querySelector('[data-a="go"]');
-  const hint = $("syHint");
   md.querySelector('[data-a="x"]').onclick = closeModal;
   md.querySelector('[data-a="x2"]').onclick = closeModal;
   body.append(skeleton("Reading the repository", 3));
   let busy = false; // one action at a time: a second click never starts a second sync
+  // fn does the work and returns what to show for it. That runs only once the button is itself
+  // again: the button puts back the words it had, so a repaint made while it was still pending
+  // was overwritten, and "Start sharing" stayed on a space that was already shared.
   const run = async (btn, label, fn) => {
     if (busy) return;
     busy = true;
     const undo = pendingButton(btn, label);
-    hint.textContent = "";
+    say(body, "");
+    let show = null;
     try {
-      await fn();
+      show = await fn();
     } catch (e) {
-      hint.textContent = e.message;
-      hint.title = e.message;
+      say(body, e.message);
     } finally {
       undo();
       busy = false;
     }
+    show?.();
   };
 
   const paint = (problem = null) => {
@@ -113,7 +123,8 @@ export async function openSync() {
     if (f.state === "nogit") return body.append(h(`<div class="shnote">${IC.info}<div><b>Git isn't installed on this computer</b><br><span>Install git, then open this again.</span></div></div>`));
     if (problem) {
       const p = syncProblem(problem);
-      body.append(h(`<div class="shnote err" role="alert">${IC.info}<div><b>${esc(p.title)}</b><br><span>${esc(problem.message || "")}</span>${p.files.length ? `<ul class="syfiles">${p.files.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div></div>`));
+      const files = p.files.filter((x) => !String(problem.message || "").includes(x)); // the sentence names a file or two itself
+      body.append(h(`<div class="shnote err" role="alert">${IC.info}<div><b>${esc(p.title)}</b><br><span>${esc(problem.message || "")}</span>${files.length ? `<ul class="syfiles">${files.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div></div>`));
     }
     body.append(nameField());
 
@@ -128,7 +139,7 @@ export async function openSync() {
           const url = remote.querySelector("input").value.trim();
           status = await api("sync/init", { method: "POST", body: url ? { remote: url } : {} });
           renderSyncBtn();
-          paint();
+          return paint;
         });
       return;
     }
@@ -142,22 +153,22 @@ export async function openSync() {
         run(chk, "Checking…", async () => {
           status = await api("sync/fetch", { method: "POST", body: {} });
           renderSyncBtn();
-          paint();
+          return paint;
         });
       body.append(team);
     }
     const repo = h(
       st.remote
-        ? `<div class="fld"><span class="lr">Repository</span><div class="lnk"><span class="u" title="${esc(st.remote)}">${esc(st.remote)}</span><button type="button" class="ghbtn sm" data-a="change">Change</button></div></div>`
+        ? `<div class="setrow"><div class="tx"><b>Repository</b><span class="syaddr" title="${esc(st.remote)}">${esc(st.remote)}</span></div><button type="button" class="ghbtn sm" data-a="change">Change</button></div>`
         : `<label class="fld"><span class="lr">Repository address<span class="hint">Until there is one, changes are saved on this computer</span></span><div class="u-row"><div class="afld-in u-grow"><input id="syRemote" spellcheck="false" autocomplete="off" placeholder="git@github.com:team/prototypes.git"></div><button type="button" class="dbtn" data-a="add">Add</button></div></label>`,
     );
     const setRemote = (btn, inp) =>
       run(btn, "Saving…", async () => {
         const url = inp.value.trim();
-        if (!url) return inp.focus();
+        if (!url) return () => inp.focus();
         status = await api("sync/remote", { method: "POST", body: { url } });
         renderSyncBtn();
-        paint();
+        return paint;
       });
     const add = repo.querySelector('[data-a="add"]');
     if (add) {
@@ -168,8 +179,8 @@ export async function openSync() {
     const change = repo.querySelector('[data-a="change"]');
     if (change)
       change.onclick = () => {
-        const row = h(`<div class="u-row"><div class="afld-in u-grow"><input spellcheck="false" autocomplete="off" aria-label="Repository address" value="${esc(st.remote)}"></div><button type="button" class="dbtn">Save</button></div>`);
-        repo.querySelector(".lnk").replaceWith(row);
+        const row = h(`<div class="fld"><span class="lr">Repository address</span><div class="u-row"><div class="afld-in u-grow"><input spellcheck="false" autocomplete="off" aria-label="Repository address" value="${esc(st.remote)}"></div><button type="button" class="dbtn">Save</button></div></div>`);
+        repo.replaceWith(row);
         const inp = row.querySelector("input");
         const ok = row.querySelector("button");
         ok.onclick = () => setRemote(ok, inp);
@@ -198,9 +209,8 @@ export async function openSync() {
         const r = await api("sync", { method: "POST", body: message ? { message } : {} });
         if (r.status) status = r.status;
         renderSyncBtn();
-        if (!r.ok) return paint(r);
-        closeModal();
-        toast(r.message || "Synced");
+        if (!r.ok) return () => paint(r);
+        return () => (closeModal(), toast(r.message || "Synced"));
       });
   };
 
@@ -212,15 +222,15 @@ export async function openSync() {
 export function openClone() {
   const md = modal(
     `<div class="md-h"><div class="tt"><h2>Open a team's space</h2><p>Clones the team's repository to this computer and opens it. Sign in to git here first if the repository is private.</p></div><button type="button" class="ib32" data-a="x" aria-label="Close">${IC.x}</button></div>
-    <div class="md-b u-gap16">
+    <div class="md-b u-gap16" id="clB">
       <label class="fld"><span class="lr">Repository address</span><div class="afld-in"><input id="clUrl" spellcheck="false" autocomplete="off" placeholder="git@github.com:team/prototypes.git" autofocus></div></label>
       <label class="fld"><span class="lr">Folder on this computer<span class="hint">New or empty</span></span><div class="afld-in"><input id="clDir" spellcheck="false" autocomplete="off" placeholder="~/Atelier/prototypes"></div></label>
     </div>
-    <div class="md-f"><span class="fhint" id="clHint"></span><span class="sp"></span><button type="button" class="ghbtn" data-a="x2">Cancel</button><button type="button" class="createbtn" data-a="go">Clone and open</button></div>`,
+    <div class="md-f"><button type="button" class="ghbtn" data-a="x2">Cancel</button><button type="button" class="createbtn" data-a="go">Clone and open</button></div>`,
   );
   const url = $("clUrl");
   const dir = $("clDir");
-  const hint = $("clHint");
+  const body = $("clB");
   const go = md.querySelector('[data-a="go"]');
   md.querySelector('[data-a="x"]').onclick = closeModal;
   md.querySelector('[data-a="x2"]').onclick = closeModal;
@@ -237,14 +247,13 @@ export function openClone() {
     if (!u) return url.focus();
     if (!folder) return dir.focus();
     busy = true;
-    hint.textContent = "";
+    say(body, "");
     const undo = pendingButton(go, "Cloning…");
     try {
       await api("spaces/clone", { method: "POST", body: { url: u, folder } });
       // the server says a new space is open, and the page starts again from its Home
     } catch (e) {
-      hint.textContent = e.message;
-      hint.title = e.message;
+      say(body, e.message);
       undo();
       busy = false;
     }

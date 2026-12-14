@@ -977,7 +977,7 @@ test("ui: sync is one button and one dialog, and people have names", () => {
   assert.match(sync, /if \(busy\) return;\s*busy = true;\s*const undo = pendingButton\(btn, label\);/, "one action at a time");
   assert.ok(!/setInterval/.test(sync), "nothing polls the repository");
   for (const route of ['api("sync", { method: "POST"', 'api("sync/init", { method: "POST"', 'api("sync/remote", { method: "POST"', 'api("sync/fetch", { method: "POST"', 'api("spaces/clone", { method: "POST"', 'api("me", { method: "POST"']) assert.ok(sync.includes(route), route);
-  assert.match(sync, /if \(!r\.ok\) return paint\(r\);/, "a sync that stopped says why in the dialog, with the files");
+  assert.match(sync, /if \(!r\.ok\) return \(\) => paint\(r\);/, "a sync that stopped says why in the dialog, with the files");
   assert.match(sync, /go\.disabled = !st\.remote && !changed;/);
   const app = read("app.js");
   assert.match(app, /initSync\(\{ nameChanged: /);
@@ -989,6 +989,24 @@ test("ui: sync is one button and one dialog, and people have names", () => {
   assert.match(state, /export const isMe = \(who\) => !who \|\| who === "You" \|\| who === S\.ws\?\.me\?\.name;/);
   assert.match(state, /export const byAgent = \(who, rec = null\) => rec\?\.agent === true \|\|/);
   for (const f of ["canvas.js", "panels.js"]) assert.ok(!/!== "You"|=== "You"/.test(read(f)), `${f} compares a name with "You"`);
+});
+
+// A pending button puts back the words it had when it finishes. The dialog repainted while its
+// button was still pending, so after "Start sharing" the button of a shared space still said so.
+test("ui: the sync dialog repaints once its button is itself again", () => {
+  const sync = read("sync.js");
+  assert.match(sync, /show = await fn\(\);[\s\S]{0,200}finally \{\s*undo\(\);\s*busy = false;\s*\}\s*show\?\.\(\);/, "what an action shows runs after undo()");
+  assert.equal([...sync.matchAll(/^\s*return paint;$/gm)].length, 3, "start, check and set the address return the repaint");
+  assert.match(sync, /return \(\) => \(closeModal\(\), toast\(r\.message \|\| "Synced"\)\);/);
+  assert.equal([...sync.matchAll(/^\s*paint\(\);$/gm)].length, 1, "the only direct repaint is the first, when the dialog opens");
+});
+
+// A failed sync or clone said why in the footer's one-line hint, which cut the sentence off.
+test("ui: what went wrong in the sync dialogs is said whole, in the body", () => {
+  const sync = read("sync.js");
+  assert.ok(!/fhint|\.title = e\.message/.test(sync), "no one-line footer hint for an error");
+  assert.match(sync, /body\.prepend\(h\(`<div class="shnote err" role="alert" data-err>/);
+  assert.equal([...sync.matchAll(/say\(body, e\.message\);/g)].length, 2, "the sync dialog and the clone dialog");
 });
 
 // A switch's rules were on a bare .sw, which is also the name of a selection's south-west corner

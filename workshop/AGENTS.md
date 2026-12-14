@@ -320,8 +320,25 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
 - **Tests.** `npm test` runs `node --test`. A fix comes with a test that fails without it. For UI
   changes, look at the result in a browser (`npm start`, open http://127.0.0.1:4600).
 - **Don't commit `workspace/.workshop/`** — it is one computer's local state (versions, trash,
-  tasks, comments, share links). `workspace/canvas/`, `workspace/envs/` and `workspace/recipes/`
-  are shared and committed.
+  tasks, share links, the selection, board pictures). Everything else in a space is shared and
+  committed: `envs/`, `canvas/`, `recipes/`, `comments/<id>.json` and `activity.jsonl` (which
+  merges by union, set in the space's `.gitattributes`).
+- **A team shares a space through git, and each person runs Atelier on their own computer**
+  (`src/sync.js`, `src/me.js`, `ui/sync.js`, `ui/syncfacts.js`). There is no hosted server and no
+  sign-in. Sync commits what Atelier manages, fetches and merges, and pushes; it never forces,
+  rebases or resets, and a conflict is undone and reported with the files and who else changed
+  them. Atelier's branches are folders under `envs/`, not git branches. In the app it is one
+  button in the header (`#syncBtn`, hidden until the server answers, with a count as of the last
+  fetch) and one dialog (`openSync`); the space menu's "Open a team's space…" clones one
+  (`openClone`). Nothing asks the remote on its own: only Check now, Sync now and clone do. What
+  a status means in words is `syncFacts` (tested in Node). A dialog repaints only after its
+  pending button is itself again, and says what went wrong whole, in its body. Remote addresses
+  go through `checkRemote` and never carry a password or token. People have a name
+  (`~/.atelier/me.json`, else git's `user.name`); in the UI a person's own records read "You"
+  (`isMe`, `whoName` in `ui/state.js`). What an agent writes through the MCP tools carries
+  `agent: true`, which the store accepts only from the server's own code, never from a request
+  body; `byAgent` reads it (with a list of tool names for records from before the flag). Don't
+  tell a person from an agent by comparing a name with "You".
 - **Spaces.** Any folder can be a space (`src/spaces.js`). A connected folder keeps Atelier's data
   in `.atelier/` and links its prototypes (`env.link`): `Store.filesDir(id)` is where their files
   are, `pathFor(id, rel)` the one way to a file's path. `env.json` and `overrides.css` always live
