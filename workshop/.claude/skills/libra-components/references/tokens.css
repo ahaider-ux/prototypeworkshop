@@ -1,0 +1,186 @@
+/* Libra design tokens: drop-in for any web app.
+   Source: measured from the Libra prototype (index-fourth-age.html :root blocks, Dec 2026)
+   and the 2026 Libra UI Design System in Figma (file C19ZkCUlgUR66Nwh5yuzAC).
+   Light is the default. Dark applies with <html data-theme="dark">.
+   Never add a value here without a reason; anything not on these scales is a bug. */
+
+:root {
+  /* ---------- Type ---------- */
+  --font-sans: 'Fakt', 'Fakt TT', 'Inter', -apple-system, 'Segoe UI', sans-serif; /* UI face */
+  --font-serif: 'Ivar Text', Georgia, serif;   /* moments of voice only: greeting, document paper */
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', monospace; /* real data only: table headers, counters, dates, IDs */
+
+  --text-10: 10px;  /* mono labels */
+  --text-12: 12px;  /* captions, meta, hints */
+  --text-14: 14px;  /* body + all UI */
+  --text-16: 16px;  /* h2, modal descriptions */
+  --text-20: 20px;  /* compact modal titles */
+  --text-24: 24px;  /* page h1, modal h1 (weight 400), at most one per view */
+  --text-36: 36px;  /* serif greeting */
+
+  --weight-read: 400;      /* reading text */
+  --weight-ui: 500;        /* interactive + labels */
+  --weight-mono: 600;      /* mono labels only; there is no bold (700) */
+
+  --lh-control: 1;         /* single-line controls */
+  --lh-heading: 1.2;
+  --lh-body-14: 1.3;
+  --lh-body-16: 1.45;
+  --lh-caption: 1.5;
+  --mono-tracking: .1px;   /* the only letter-spacing allowed, mono only, with font-feature-settings "ss04" */
+
+  /* ---------- Spacing (2/4/6/8/12/16/24/32/40) ---------- */
+  --space-2: 2px;   --space-4: 4px;   --space-6: 6px;   --space-8: 8px;
+  --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px; --space-40: 40px;
+
+  /* ---------- Sizes ---------- */
+  --size-icon: 16px;       /* every glyph sits in a 16 box; small glyphs 12 */
+  --size-tag: 20px;
+  --size-sm: 24px;         /* small buttons, row chips, avatars, crumb boxes */
+  --size-compact: 28px;    /* segmented inner pills */
+  --size-control: 32px;    /* THE interactive height: buttons, inputs, menu rows, sidebar rows */
+  --size-card-header: 36px;
+  --size-row: 40px;        /* table rows + headers */
+  --size-header: 44px;     /* the one app header height */
+  --size-tile-lg: 48px;
+
+  /* ---------- Radii (inner = outer - padding) ---------- */
+  --radius-4: 4px;    /* tiny tiles, checkbox */
+  --radius-6: 6px;    /* small controls, tags */
+  --radius-8: 8px;    /* controls */
+  --radius-12: 12px;  /* cards, menus, panels */
+  --radius-16: 16px;  /* modals, composer */
+  --radius-pill: 99px;
+
+  /* ---------- Ink ---------- */
+  --text-primary: #161a1b;
+  --text-primary-warm: #251f1a;
+  --text-secondary: #57514b;
+  --text-muted: #8a8079;
+  --text-placeholder: #888989;
+  --text-disabled: #a8abac;
+  --text-accent: #5266ba;
+  --text-error: #c00c30;
+  --text-success: #197644;
+  --text-on-primary: #fff;
+
+  /* ---------- Surfaces, in stacking order ---------- */
+  --bg-shell: #f4f4f4;     /* 1. app background */
+  --bg-base: #fafafa;      /* 2. cards on white, canvases, card header strips, sidebar */
+  --bg-layer: #fff;        /* 3. main cards, menus, modals, paper */
+  --bg-menu: #fff;         /* menus and popovers (lift above layer in dark) */
+  --bg-input: #f4f4f4;     /* 4. fields inside white */
+  --bg-warm: #f6f4f2;
+
+  /* ---------- State fills ---------- */
+  --menu-hover: #f4f4f4;                      /* menu rows, list rows, ghost buttons */
+  --bg-hover: #e9eaea;                        /* fields, selected rows */
+  --bg-secondary: rgba(218,220,220,.4);       /* secondary button, dropdown trigger, segmented track */
+  --bg-secondary-hover: rgba(168,171,172,.3);
+  --bg-primary: #161a1b;                      /* the primary action is ink */
+  --bg-primary-hover: #2f2b24;
+  --bg-error: #f10937;                        /* destructive primary only */
+  --bg-error-hover: #c00c30;
+  --bg-overlay: rgba(22,26,27,.4);            /* modal scrim */
+  --tooltip-bg: #2f2b24;
+
+  /* ---------- Tags ---------- */
+  --tag-grey-bg: rgba(218,220,220,.4);
+  --tag-grey-hover: rgba(168,171,172,.4);
+  --tag-info-bg: rgba(214,223,250,.4);
+  --tag-success-bg: rgba(137,230,184,.4);
+  --tag-warning-bg: rgba(252,240,156,.4);  --tag-warning-fg: #7a4500;
+  --tag-error-bg: rgba(253,190,203,.4);
+  --accent-subtle: #eef2fb;                   /* feature chips */
+
+  /* ---------- Borders ---------- */
+  --border-subtle: #e9eaea;   /* cards (.5–1px), dividers (1px) */
+  --border-crumb: #ebe7e4;
+  --border-default: #c8cbcb;  /* checkbox off */
+  --border-raised: #fff;      /* the .5px top edge on every filled control */
+
+  /* ---------- Controls ---------- */
+  --switch-off: #dadcdc;
+  --switch-on: #161a1b;
+  --switch-knob: #fff;
+  --check-on: #2f2b24;
+  --check-on-hover: #57514b;
+
+  /* ---------- Elevation (tokens only, never raw shadows) ---------- */
+  --sh-field: 0 0 0 1px rgba(22,26,27,.05);                 /* every field + secondary control */
+  --sh-sm: 0 1px 2px rgba(22,26,27,.06);                    /* resting cards, sidebar */
+  --sh-md: 0 4px 16px rgba(22,26,27,.09);                   /* menus, popovers, toasts, hovered cards */
+  --sh-btn: 0 0 0 1px rgba(22,26,27,.05),0 18px 47px rgba(22,26,27,.03),0 7.5px 19px rgba(22,26,27,.02),0 4px 10.5px rgba(22,26,27,.02); /* raised secondary, segmented track */
+  --sh-pill: 0 1px 1px rgba(22,26,27,.06);                  /* selected segment pill */
+  --sh-modal: 0 12px 28px rgba(22,26,27,.14);
+  --sh-chat: 0 4px 16px rgba(22,26,27,.09),0 0 0 2px rgba(22,26,27,.05); /* composer */
+  --ring: 0 0 0 2px #161a1b99;                               /* focus-visible ring */
+  --ring-color: #161a1b99;
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.23,1,0.32,1);       /* user-initiated enter/exit */
+  --ease-smooth: cubic-bezier(0.22,1,0.36,1);    /* resizes, settles */
+  --ease-io: cubic-bezier(0.77,0,0.175,1);       /* on-screen morphs */
+  --ease-exit: cubic-bezier(0.4,0,0.7,0.2);      /* quick, quiet exits */
+  --ease-pop: cubic-bezier(0.34,1.4,0.5,1);      /* badges/pops only */
+  --ease-organic: var(--ease-smooth);            /* upgraded to a spring below */
+
+  --dur-micro: 80ms;
+  --dur-color: 120ms;     /* hover, colour changes: plain ease, symmetric */
+  --dur-press: 150ms;     /* scale(.97) */
+  --dur-modal: 200ms;     /* scrim, toast out, modal out */
+  --dur-fast: 250ms;      /* tabs pill, page slide */
+  --dur-layout: 300ms;    /* resize, menu enter */
+  --dur-modal-in: 320ms;
+  --dur-menu-in: 300ms;
+  --dur-menu-out: 160ms;
+  --stagger: 40ms;        /* 30–40ms, total under 300ms */
+
+  --distance-micro: 4px; --distance-small: 6px; --distance-base: 8px; --distance-medium: 12px;
+  --scale-press: .97; --scale-press-wide: .985; --scale-enter: .95; --scale-modal: .96; --scale-card-hover: 1.01;
+  --blur-bridge: 2px;     /* crossfade bridge, small items only */
+  --rise: 6px;            /* organic enter travel */
+}
+
+/* Critically damped spring (zeta ~ .86, ~.5% overshoot): reads as "settled", never "bouncy". */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-organic: linear(0,0.0217,0.0766,0.1517,0.2376,0.3275,0.4162,0.5007,0.5787,0.6491,0.7115,0.7659,0.8126,0.8521,0.8851,0.9123,0.9345,0.9523,0.9664,0.9774,0.9858,0.9921,0.9968,1.0001,1.0023,1.0037,1.0046,1.005,1.005,1.0048,1.0045,1.0041,1.0037,1.0032,1.0028,1.0024,1);
+    --ease-out: var(--ease-organic);
+    --ease-smooth: var(--ease-organic);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --rise: 0px; --blur-bridge: 0px; --scale-press: 1; --scale-press-wide: 1; --scale-enter: 1; --scale-modal: 1; --scale-card-hover: 1; }
+}
+
+/* ---------- Dark ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --text-primary: #ecebe8; --text-primary-warm: #eeebe6; --text-secondary: #a8a39c; --text-muted: #9c968f;
+  --text-placeholder: #99938c; --text-disabled: #7d7a75; --text-accent: #95a6f2; --text-error: #ff6b85; --text-success: #6fd29f;
+  --text-on-primary: #161615;
+
+  --bg-shell: #161615; /* derived: darkest step below base; Ask Bia */ --bg-base: #1e1e1c; --bg-layer: #232321; --bg-input: #282826; --bg-warm: #22211f;
+  --menu-hover: #2b2b29; --bg-hover: #31302d;
+  --bg-secondary: rgba(255,255,255,.06); --bg-secondary-hover: rgba(255,255,255,.1);
+  --bg-primary: #ecebe8; --bg-primary-hover: #d9d7d2; --bg-overlay: rgba(0,0,0,.6);
+
+  --tag-grey-bg: rgba(255,255,255,.1); --tag-grey-hover: rgba(255,255,255,.14);
+  --tag-info-bg: rgba(149,166,242,.16); --tag-success-bg: rgba(111,210,159,.16);
+  --accent-subtle: rgba(149,166,242,.12);
+
+  --border-subtle: #2a2927; --border-crumb: #2b2a27; --border-default: #3a3936; --border-raised: rgba(255,255,255,.05);
+  --switch-off: #34332f; --switch-on: #ecebe8; --switch-knob: #1b1b19;
+  --bg-menu: #262624; --tooltip-bg: #2e2d2a;
+  --check-on: #ecebe8; --check-on-hover: #d9d7d2;
+
+  --sh-sm: 0 1px 2px rgba(0,0,0,.5);
+  --sh-md: 0 12px 32px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.08),inset 0 .5px 0 rgba(255,255,255,.06);
+  --sh-field: 0 0 0 1px rgba(255,255,255,.05);
+  --sh-btn: 0 0 0 1px rgba(255,255,255,.06),0 4px 10px rgba(0,0,0,.3);
+  --sh-chat: 0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.07);
+  --sh-modal: 0 18px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.07); /* derived from the prototype's --sh-gate; Ask Bia */
+  --ring-color: rgba(149,166,242,.55); --ring: 0 0 0 2px rgba(149,166,242,.55);
+}

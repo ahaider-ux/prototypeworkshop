@@ -385,7 +385,7 @@ export function initTips() {
     on = el;
     const go = () => on === el && el.isConnected && place(el);
     if (performance.now() < warmUntil) go();
-    else timer = setTimeout(go, 300);
+    else timer = setTimeout(go, 80); // Libra: 80ms of hover intent, out at once
   };
   function hide() {
     clearTimeout(timer);

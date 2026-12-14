@@ -32,50 +32,38 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
 
 - **No runtime dependencies.** Node 20+ built-ins only, ES modules, no build step. Playwright is
   optional and only used for screenshots when it is already installed.
-- **Atelier has its own look, not Libra's.** The editor's colours, shadows, type and motion come
-  from the Atelier tokens at the top of `ui/app.css` ("airy": one flat, cool, light canvas behind everything
-  (`--bg-canvas`), an ink with a little blue in it, never a neutral grey; one blue, for selection,
-  focus, the tint behind what's selected in a list, and the one coloured action, sending a request;
-  white sheets lifted off the canvas,
-  hairlines and soft layered shadows; fills, hovers and hairlines are translucent neutral tints;
-  controls are flat: white with a hairline (`--raise`, `--sh-btn`) and flat ink for a region's
-  main action (`--raise-ink`, `--sh-ink`); no gloss, no glow, no gradients (a sky gradient behind the app
-  was tried and taken out): the mark is one flat colour, status lights are plain dots, and nothing blinks or pulses on its own; every control's surface, edge and shadow is set once,
-  in the Skins block at the end of `ui/app.css`; no texture or grain; fields are white with a hairline; meta tags are outlined; a tool-blue accent for the mark, selection on the canvas and links only (switches and badges are ink); empty states carry a
-  hand-drawn mark; shapes: what you press is a pill and icon buttons are circles, list rows are
-  rounded 8, fields 10, sheets 16 and panels 20; padding follows the control scale at the end
-  of `ui/app.css` (32-tall pills 14 a side, 28-tall 12, 24-tall 8, a leading icon takes 2 off the left); type in
-  three tokens: `--display` Inter Bold for the wordmark only (header logo and intro lockup; never
-  titles or other app text), `--fakt` Inter for the interface (Regular for controls and values,
-  SemiBold for headings, tightening as it grows: no letter-spacing at 12–14px, about -.02em on
-  titles), notes included; `--serif` (the system's serif, no font file) for the few big moments only: the
-  home's greeting, a dialog's title, a page's heading, an empty state, never anything you operate;
-  no handwriting fonts anywhere; mono only for code). Font files are never committed here: `src/fonts.js` serves them from a craft-fonts
-  checkout, and every token falls back to system fonts. Libra's tokens belong to the prototypes: they appear only inside boards
-  and in the inspector's swatches. Compose new surfaces from the existing classes (`.dbtn`,
-  `.createbtn`, `.ghbtn`, `.segds`, `.cnmenu`, `.ddtrig`, `.afld-in`, `.tagro`, `.tct`, `.md`,
-  `.toast`, `.isec`/`.irow`). No new hex values outside the token block, spacing 2/4/6/8/12/16/24/32,
-  12px text and 28px rows in panels and menus, sentence case, and verb-first buttons. Atelier is
-  light only: there is no dark theme, no theme switch, and tokens are defined once (the owner
-  asked for dark mode to go; do not add it back without being asked). Motion uses four curves and nothing else (`--ease-out`, `--ease-smooth`, `--ease-io`,
-  `--ease-spring`), and follows the animations.dev bar: nothing animates on keyboard or
-  high-frequency actions, menus 180ms in and 120ms out from their trigger, press `scale(.97)`, no
-  hover scaling (one exception: a home-canvas card swells a little under the pointer, after
-  design.cash.app), and reduced motion keeps colour and opacity only. Chrome floats over the canvas
-  (`--glass-*` tokens: floating panels, capsule toolbar and banner, menus and dialogs), nearly solid
-  with a hairline rim and a soft shadow, no bright top edge; the
-  inspector's controls follow DialKit (number bars with the label and value inside, `numField` in
-  `ui/panels.js`). Every inspector field is the same bar: 32px tall, an 8px corner, the
-  `--dk-surface` tint (no white boxes, no shadows), text 12px in. Type inside is 12px in the
-  interface font: a section title 600, a value 500 in ink, a label or unit 400 in grey; numbers
-  are tabular, not monospace, and a unit sits against its number. A section's padding is 12px
-  and its rows and columns are 8px apart; a label over its field is 4px above it. A new control
-  takes these; a test in `test/ui.test.js` holds them. Motion timing follows transitions.dev's tokens (250ms smooth-out
-  `cubic-bezier(.22,1,.36,1)` for tabs and slides, 150ms for appear, 2px blur on content swaps).
-  All three are design references only: no code or assets are copied from any of them.
-  Anything still loading shows it: words that say so ("Loading…", "Running…", "Connecting…") get
-  `.shimmer`, content on its way gets `skeleton()` rows or cards, a button that started something
-  slow gets `pendingButton()`, and a progress toast is `loadingToast()` (all in `ui/lib.js`).
+- **Atelier wears Libra's design system.** (The owner switched it from its own "airy" look on
+  2026-12-14.) Every colour, radius, shadow, type size and duration comes from the Libra 2026 design
+  system, through the tokens at the top of `ui/app.css`; the `libra-components` skill
+  (`.claude/skills/libra-components/`) holds the full spec: tokens, each component's anatomy and
+  states, the interaction and motion laws, copy voice and the slop gate. Load it before any UI
+  change. In short: surfaces stack shell `#f4f4f4` (the canvas) → base `#fafafa` → layer white;
+  the ink is `#161a1b`; the one main action of a region is ink (`.createbtn`, the send button),
+  others are the secondary grey with a .5px white edge (`.dbtn`, `.ddtrig`), quiet ones are plain
+  ghosts (`.ghbtn`, not outlined); fields are input grey with the field ring; the segmented track
+  holds a white pill; menus are r12 cards with 32px rows at 14px, dialogs r16; floating panels are
+  solid white cards with a hairline and Shadow/sm, no blur. Accent `#5266ba` only for selection,
+  focus context and links. A status is a Libra mono tag (`.tagro`, Geist Mono 600 10px), tinted
+  only when the state means something. Type: Fakt for the interface (400 reading, 500 interactive,
+  no bold), Geist Mono only for real data, Ivar Text only for the greeting; the wordmark keeps
+  `--display`. Ramp 10/12/14/16/20/24/36, no negative letter-spacing, no all caps. Radii
+  4/6/8/12/16/99, spacing 2/4/6/8/12/16/24/32/40, 32px controls. Every control's surface, edge and
+  shadow is set once, in the Skins block near the end of `ui/app.css`. Libra's fonts are licensed:
+  they load only from fonts installed on the computer (`local()`), never from files in this
+  repository, and fall back to Inter. The editor's panels keep a tool's density (12px text, 28px
+  rows in the layer tree and inspector, DialKit-style fields: `numField` in `ui/panels.js`, held by
+  `test/ui.test.js`); menus, the palette, dialogs and the home follow Libra's 14px and 32px. Atelier
+  is light only (the owner asked for dark mode to go; do not add it back without being asked).
+  Motion: `--ease-out` (Libra's organic spring where `linear()` is supported), `--ease-smooth`,
+  `--ease-io`, `--ease-spring`; menus 300ms in and 160ms out from their trigger, dialogs 320 in and
+  200 out, toasts settle in 350ms, tooltips after 80ms of hover intent and out at once, press
+  `scale(.97)`, hover is colour only; nothing animates on keyboard or high-frequency actions, and
+  reduced motion keeps colour and opacity only. Compose new surfaces from the existing classes
+  (`.dbtn`, `.createbtn`, `.ghbtn`, `.segds`, `.cnmenu`, `.ddtrig`, `.afld-in`, `.tagro`, `.tct`,
+  `.md`, `.toast`, `.isec`/`.irow`). Sentence case and verb-first buttons. Anything still loading
+  shows it: words that say so ("Loading…", "Running…", "Connecting…") get `.shimmer`, content on
+  its way gets `skeleton()` rows or cards, a button that started something slow gets
+  `pendingButton()`, and a progress toast is `loadingToast()` (all in `ui/lib.js`).
 - **Loading stays smooth.** Prototype pages never load on the editor's main thread when they don't
   have to: home thumbnails and the background pages that draw boards load from the other loopback
   name (`apartUrl` in `ui/lib.js`: 127.0.0.1 ↔ localhost), so Chrome runs them in their own process,
@@ -246,9 +234,9 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   (`drawRowTitles`, `makeBoard` in `ui/canvas.js`). A waiting row with no agent connected offers
   Connect; a row with changes says how many.
 - **How the interface reads** (after a reference the owner pointed to; its structure, never its
-  look or assets). Every button has a shape: filled for a region's one main action (`.createbtn`,
-  and the canvas bar's Ask agent), raised for the others (`.dbtn`), outlined for quiet ones
-  (`.ghbtn`); bare words are links. One main action per region, and one filled button in view on
+  look or assets). Every button has a shape: filled ink for a region's one main action (`.createbtn`,
+  and the canvas bar's Ask agent), secondary grey for the others (`.dbtn`), a plain ghost for quiet
+  ones (`.ghbtn`); bare words are links. One main action per region, and one filled button in view on
   Home: the level's (New prototype, New branch, or the empty page's Open the sample). The right panel is a stack of cards on the canvas (`.rtop`, then one `.isec` per
   section); a section's title folds it (`sec()` in `ui/panels.js`, remembered by title). Only the
   cards take the pointer: the panel's empty space lets clicks through to the canvas under it. Every
@@ -256,9 +244,9 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   canvas bar with the button that does it (`#cprompt`, `renderSteps`), not in the header and not
   in a toast.
 - **Calm.** After the owner's references (a mail client mock, Paper, Granola): less on the page,
-  and what's left is plain. Text is ink; a status is a word with a small coloured light beside it
-  (`.tagro` and its `::before`), never coloured text. Corners are squared: 6px for tags and chips,
-  8px for buttons and controls, 12px for panels, cards and the bar; a full round is only for
+  and what's left is plain. Text is ink; a status is a Libra mono tag (`.tagro`), tinted only for a
+  state that means something. Corners are Libra's: 6px for tags and chips, 8px for buttons and
+  controls, 12px for panels, cards, menus and the bar, 16px for dialogs; a full round is only for
   things round by nature (dots, avatars, counts, switches, the send button). No helper sentence
   under a control, no second title above a list, no token name or selector as a detail (they are
   tooltips), no counts beside every row. Before adding a line of small text, ask whether the
@@ -268,7 +256,7 @@ root `AGENTS.md` cover the native app; this folder follows the rules below. The 
   each count is zero. Copy: no dash used as a pause, no `...`, no filler or sales words, no
   exclamation marks or emoji, no button that doesn't say what it does, no error that says nothing,
   and one name for each thing (Main, frame, Run, Atelier). Styles: colours only in tokens, every
-  token read, font sizes 12/14/16/20/24/28/32, radii and spacing on the scale, no class styled
+  token read, font sizes 10/12/14/16/20/24/36 (Libra's ramp), radii and spacing on the scale, no class styled
   that nothing uses. Scripts: no function that does nothing, no unused import, no TODO or
   `console.log`, and no fixed inline style (an inline style is for a computed value; fixed ones are
   the `u-` helper classes at the end of `app.css`, scoped by id so they hold as inline did). The

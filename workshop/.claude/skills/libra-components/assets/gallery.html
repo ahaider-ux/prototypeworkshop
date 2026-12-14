@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libra components</title>
+<link rel="stylesheet" href="../references/tokens.css">
+<link rel="stylesheet" href="../references/components.css">
+<style>
+  /* gallery layout only */
+  .g-sec { display: flex; flex-direction: column; gap: var(--space-16); }
+  .g-sec h2 { margin: 0; font-size: var(--text-16); font-weight: var(--weight-ui); line-height: var(--lh-heading); }
+  .g-row { display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; }
+  .g-col { display: flex; flex-direction: column; gap: var(--space-16); max-width: 360px; }
+  .g-anchor { position: relative; display: inline-block; }
+  .g-stack { display: flex; flex-direction: column; gap: var(--space-32); }
+  .lb-card h3 { margin: 0; font-size: var(--text-14); font-weight: var(--weight-ui); }
+  .lb-card .meta { font-size: var(--text-12); color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7.25" cy="7.25" r="4.25"/><path d="m10.5 10.5 2.5 2.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="m5 6.5 3 3 3-3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="4" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12" cy="8" r=".6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7.25v3.5M8 5.25v.01"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3.5 4.5h9M6.5 4.5V3h3v1.5M4.75 4.5l.5 8.5h5.5l.5-8.5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M3 7.5 8 3l5 4.5V13H3z"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 10 16"><path d="M2.5 6 5 3.5 7.5 6M2.5 10 5 12.5 7.5 10"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="m5.5 8.25 1.75 1.75 3.25-3.75"/></symbol>
+</svg>
+
+<div class="lb-shell">
+  <nav class="lb-sidebar" aria-label="Main">
+    <a class="lb-nav-item" href="#" aria-current="page"><svg class="lb-icon"><use href="#i-home"/></svg>Components</a>
+    <a class="lb-nav-item" href="#"><svg class="lb-icon"><use href="#i-doc"/></svg>Documents</a>
+    <a class="lb-nav-item" href="#"><svg class="lb-icon"><use href="#i-search"/></svg>Search</a>
+  </nav>
+
+  <main class="lb-content">
+    <header class="lb-header">
+      <span>Components</span>
+      <span style="margin-left:auto"></span>
+      <button class="lb-btn lb-btn--ghost lb-btn--sm" id="themeBtn">Dark mode</button>
+    </header>
+
+    <div class="lb-page lb-scroll">
+      <div class="g-stack">
+        <h1 class="lb-h1">Components</h1>
+
+        <section class="g-sec">
+          <h2>Buttons</h2>
+          <div class="g-row">
+            <button class="lb-btn lb-btn--primary"><svg class="lb-icon"><use href="#i-plus"/></svg>New project</button>
+            <button class="lb-btn">Share</button>
+            <button class="lb-btn lb-btn--ghost">Cancel</button>
+            <button class="lb-btn lb-btn--danger"><svg class="lb-icon"><use href="#i-trash"/></svg>Delete all chats</button>
+            <button class="lb-btn" disabled data-tip="Select files first">Import</button>
+            <button class="lb-btn lb-btn--icon" aria-label="More" data-tip="More"><svg class="lb-icon"><use href="#i-more"/></svg></button>
+            <button class="lb-btn lb-btn--sm">Small</button>
+            <button class="lb-btn lb-btn--primary lb-btn--sm">Small primary</button>
+          </div>
+        </section>
+
+        <div class="lb-settings-divider"></div>
+
+        <section class="g-sec">
+          <h2>Fields</h2>
+          <div class="g-row" style="align-items:flex-start;gap:var(--space-24)">
+            <div class="g-col" style="width:320px">
+              <div class="lb-field">
+                <label class="lb-label" for="f1">Project name <span class="lb-opt">12 / 60</span></label>
+                <div class="lb-input"><input id="f1" value="Contract review"></div>
+              </div>
+              <div class="lb-field">
+                <label class="lb-label" for="f2">Work email</label>
+                <div class="lb-input is-invalid"><input id="f2" value="maria@" aria-invalid="true" aria-describedby="f2e"></div>
+                <div class="lb-field-error" id="f2e">Enter a full work email</div>
+              </div>
+            </div>
+            <div class="g-col" style="width:320px">
+              <div class="lb-field">
+                <label class="lb-label" for="f3">Description <span class="lb-opt">Optional</span></label>
+                <textarea class="lb-textarea" id="f3" placeholder="Supplier agreements for the Lisbon office"></textarea>
+              </div>
+              <div class="lb-field">
+                <label class="lb-label" for="f4">Workspace</label>
+                <div class="lb-input is-readonly"><input id="f4" value="Acme Legal" readonly></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="lb-settings-divider"></div>
+
+        <section class="g-sec">
+          <h2>Toolbar: search, filters, menu, segmented control</h2>
+          <div class="lb-toolbar">
+            <div class="lb-seg" role="tablist" id="seg">
+              <span class="lb-seg-pill"></span>
+              <button role="tab" aria-selected="true">All <span class="lb-count lb-mono">24</span></button>
+              <button role="tab" aria-selected="false">Mine <span class="lb-count lb-mono">06</span></button>
+              <button role="tab" aria-selected="false">Shared <span class="lb-count lb-mono">03</span></button>
+            </div>
+            <div class="g-anchor">
+              <button class="lb-select lb-select--filter" aria-haspopup="menu" aria-expanded="false" data-menu="m1">
+                <span class="lb-value"><span style="font-weight:400">Type ·</span> All</span><svg class="lb-chev lb-icon"><use href="#i-chev"/></svg>
+              </button>
+              <div class="lb-menu" role="menu" id="m1" data-anchor="left">
+                <button class="lb-menu-item" role="menuitemradio" aria-checked="true"><span class="lb-label-text">All</span></button>
+                <button class="lb-menu-item" role="menuitemradio" aria-checked="false"><span class="lb-label-text">Contracts</span></button>
+                <button class="lb-menu-item" role="menuitemradio" aria-checked="false"><span class="lb-label-text">Memos</span></button>
+              </div>
+            </div>
+            <span style="flex:1"></span>
+            <label class="lb-search"><svg class="lb-icon"><use href="#i-search"/></svg><input placeholder="Search files" aria-label="Search files"></label>
+          </div>
+
+          <div class="lb-table" role="table">
+            <div class="lb-tr lb-thead" role="row">
+              <div class="lb-td lb-td--check" role="columnheader"><button class="lb-check" role="checkbox" aria-checked="mixed" aria-label="Select all"><svg class="tick" viewBox="0 0 12 12"><path d="M2.6 6.3 4.9 8.5 9.4 3.8"/></svg><svg class="minus" viewBox="0 0 12 12"><path d="M3 6h6"/></svg></button></div>
+              <div class="lb-td lb-td--grow" role="columnheader"><span class="lb-mono">Title</span><svg class="lb-sort" style="stroke:currentColor;fill:none"><use href="#i-sort"/></svg></div>
+              <div class="lb-td" style="width:160px" role="columnheader"><span class="lb-mono">Status</span></div>
+              <div class="lb-td" style="width:160px" role="columnheader"><span class="lb-mono">Added</span></div>
+              <div class="lb-td lb-td--act" role="columnheader"></div>
+            </div>
+            <div class="lb-tbody">
+              <div class="lb-tr" role="row" tabindex="0">
+                <div class="lb-td lb-td--check"><button class="lb-check" role="checkbox" aria-checked="true" aria-label="Select"><svg class="tick" viewBox="0 0 12 12"><path d="M2.6 6.3 4.9 8.5 9.4 3.8"/></svg><svg class="minus" viewBox="0 0 12 12"><path d="M3 6h6"/></svg></button></div>
+                <div class="lb-td lb-td--grow"><svg class="lb-icon"><use href="#i-doc"/></svg><span class="lb-truncate" title="Master services agreement, Lisbon office, second draft with supplier comments">Master services agreement, Lisbon office, second draft with supplier comments</span></div>
+                <div class="lb-td" style="width:160px"><span class="lb-tag lb-mono">Draft</span></div>
+                <div class="lb-td" style="width:160px"><span class="lb-mono" style="color:var(--text-secondary)">12 Dec 2026</span></div>
+                <div class="lb-td lb-td--act"><button class="lb-row-action" aria-label="More actions"><svg class="lb-icon"><use href="#i-more"/></svg></button></div>
+              </div>
+              <div class="lb-tr" role="row" tabindex="0">
+                <div class="lb-td lb-td--check"><button class="lb-check" role="checkbox" aria-checked="false" aria-label="Select"><svg class="tick" viewBox="0 0 12 12"><path d="M2.6 6.3 4.9 8.5 9.4 3.8"/></svg><svg class="minus" viewBox="0 0 12 12"><path d="M3 6h6"/></svg></button></div>
+                <div class="lb-td lb-td--grow"><svg class="lb-icon"><use href="#i-doc"/></svg><span class="lb-truncate">NDA, Northwind</span></div>
+                <div class="lb-td" style="width:160px"><span class="lb-tag lb-tag--error lb-mono">Failed</span></div>
+                <div class="lb-td" style="width:160px"><span class="lb-mono" style="color:var(--text-secondary)">09 Dec 2026</span></div>
+                <div class="lb-td lb-td--act"><button class="lb-row-action" aria-label="More actions"><svg class="lb-icon"><use href="#i-more"/></svg></button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="lb-settings-divider"></div>
+
+        <section class="g-sec">
+          <h2>Controls, tags, notice</h2>
+          <div class="lb-setting-row" style="max-width:560px">
+            <div class="lb-setting-text"><b>Memory</b><span>Allow Libra to remember facts from your chats.</span></div>
+            <button class="lb-switch" role="switch" aria-checked="true" aria-label="Memory"><i></i></button>
+          </div>
+          <div class="lb-setting-row" style="max-width:560px">
+            <div class="lb-setting-text"><b>Email summaries</b><span>A weekly summary of changes in your projects.</span></div>
+            <button class="lb-switch" role="switch" aria-checked="false" aria-label="Email summaries"><i></i></button>
+          </div>
+          <div class="g-row">
+            <span class="lb-tag lb-mono">Draft</span>
+            <span class="lb-tag lb-tag--info lb-mono">3 left</span>
+            <span class="lb-tag lb-tag--success lb-mono">Signed</span>
+            <span class="lb-tag lb-tag--warning lb-mono">Expires soon</span>
+            <span class="lb-tag lb-tag--error lb-mono">Failed</span>
+            <span class="lb-chip"><svg class="lb-icon"><use href="#i-doc"/></svg><span>Supplier agreement.docx</span></span>
+            <span class="lb-chip lb-chip--accent"><svg class="lb-icon"><use href="#i-search"/></svg><span>Deep research</span></span>
+          </div>
+          <div class="lb-notice" style="max-width:560px">
+            <svg class="lb-icon"><use href="#i-info"/></svg>
+            <div class="lb-notice-text"><b>View only</b><span>Members with edit access can change this project.</span></div>
+          </div>
+        </section>
+
+        <div class="lb-settings-divider"></div>
+
+        <section class="g-sec">
+          <h2>Cards</h2>
+          <div class="lb-grid">
+            <button class="lb-card"><h3>Contract review</h3><span class="lb-card-desc">Check supplier agreements against the playbook and flag clauses that need a second look.</span><span class="meta">24 files · Updated today</span></button>
+            <button class="lb-card"><h3>Employment policies</h3><span class="lb-card-desc">Handbook and policy updates for the Lisbon and Porto offices.</span><span class="meta">8 files · Updated 3 days ago</span></button>
+          </div>
+        </section>
+
+        <div class="lb-settings-divider"></div>
+
+        <section class="g-sec">
+          <h2>Overlays and states</h2>
+          <div class="g-row">
+            <button class="lb-btn" id="openModal">Open modal</button>
+            <button class="lb-btn" id="openConfirm">Delete project</button>
+            <button class="lb-btn" id="openToast">Archive chat</button>
+          </div>
+          <div class="lb-empty">
+            <b>No files yet</b>
+            <span>Upload contracts or memos to start asking questions about them.</span>
+            <button class="lb-btn lb-btn--primary"><svg class="lb-icon"><use href="#i-plus"/></svg>Upload files</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="lb-scrim" id="modal">
+  <div class="lb-modal lb-modal--narrow" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <div class="lb-modal-header"><h2 class="lb-modal-title" id="mt">New project</h2><p class="lb-modal-desc">Projects keep files, chats and memory together.</p></div>
+    <div class="lb-modal-body is-form">
+      <div class="lb-field"><label class="lb-label" for="mf1">Name</label><div class="lb-input"><input id="mf1" placeholder="Contract review"></div></div>
+      <div class="lb-field"><label class="lb-label" for="mf2">Description <span class="lb-opt">Optional</span></label><textarea class="lb-textarea" id="mf2"></textarea></div>
+    </div>
+    <div class="lb-modal-footer"><button class="lb-btn lb-btn--ghost" data-close>Cancel</button><button class="lb-btn lb-btn--primary" data-close>Create project</button></div>
+  </div>
+</div>
+
+<div class="lb-scrim" id="confirm">
+  <div class="lb-modal lb-modal--narrow" role="alertdialog" aria-modal="true" aria-labelledby="ct" aria-describedby="cd">
+    <div class="lb-modal-header"><h2 class="lb-modal-title" id="ct">Delete Contract review?</h2><p class="lb-modal-desc" id="cd">Its 24 files and 12 chats are deleted for everyone. This can't be undone.</p></div>
+    <div class="lb-modal-footer"><button class="lb-btn" data-close data-autofocus>Cancel</button><button class="lb-btn lb-btn--danger-primary" data-close>Delete project</button></div>
+  </div>
+</div>
+
+<div class="lb-toast" id="toast" role="status">
+  <div class="lb-toast-body">
+    <div class="lb-toast-title"><svg class="lb-icon" style="color:var(--text-success)"><use href="#i-check"/></svg><span>Chat archived</span></div>
+    <div class="lb-toast-desc">You can find it in Archive.</div>
+    <button class="lb-btn lb-btn--sm lb-toast-action" id="undo">Undo</button>
+  </div>
+</div>
+
+<div class="lb-tooltip" id="tip"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* theme */
+$('#themeBtn').onclick = e => {
+  const d = document.documentElement, on = d.dataset.theme !== 'dark';
+  on ? d.dataset.theme = 'dark' : delete d.dataset.theme;
+  e.currentTarget.textContent = on ? 'Light mode' : 'Dark mode';
+};
+
+/* segmented control: pill measured from the real button rect */
+function placePill(seg, animate) {
+  const on = $('[aria-selected="true"]', seg), pill = $('.lb-seg-pill', seg);
+  if (!animate) pill.style.transition = 'none';
+  pill.style.width = on.offsetWidth + 'px';
+  pill.style.transform = `translateX(${on.offsetLeft}px)`;
+  if (!animate) { pill.offsetWidth; pill.style.transition = ''; }
+}
+$$('.lb-seg').forEach(seg => {
+  placePill(seg, false);
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('button', seg).forEach(x => x.setAttribute('aria-selected', x === b));
+    placePill(seg, true);
+  });
+  new ResizeObserver(() => placePill(seg, false)).observe(seg);
+  document.fonts && document.fonts.ready.then(() => placePill(seg, false));
+});
+
+/* switch + checkbox */
+document.addEventListener('click', e => {
+  const sw = e.target.closest('.lb-switch');
+  if (sw) sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true');
+  const ck = e.target.closest('.lb-check');
+  if (ck) ck.setAttribute('aria-checked', ck.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+});
+
+/* menus: one open at a time, placement rule from interaction-and-motion.md */
+let openMenu = null;
+function placeMenu(trigger, menu) {
+  const T = trigger.getBoundingClientRect(), P = trigger.offsetParent.getBoundingClientRect();
+  const mw = menu.offsetWidth, mh = menu.offsetHeight, a = menu.dataset.anchor || 'right';
+  let left = a === 'left' ? 0 : a === 'center' ? T.width / 2 - mw / 2 : T.width - mw;
+  const vpLeft = P.left + left;
+  if (vpLeft < 8) left += 8 - vpLeft;
+  if (vpLeft + mw > innerWidth - 8) left -= vpLeft + mw - (innerWidth - 8);
+  const up = T.bottom + 6 + mh > innerHeight - 8 && T.top - 6 - mh > 8;
+  menu.style.left = left + 'px';
+  menu.style.top = up ? (-mh - 6) + 'px' : (T.height + 6) + 'px';
+  menu.classList.toggle('is-up', up);
+  menu.style.transformOrigin = `${up ? 'bottom' : 'top'} ${a}`;
+}
+function closeMenu(focus) {
+  if (!openMenu) return;
+  const [t, m] = openMenu; m.classList.remove('is-open'); t.setAttribute('aria-expanded', 'false');
+  if (focus) t.focus(); openMenu = null;
+}
+$$('[data-menu]').forEach(t => {
+  const m = document.getElementById(t.dataset.menu);
+  t.addEventListener('click', e => {
+    e.stopPropagation();
+    const wasOpen = openMenu && openMenu[1] === m; closeMenu();
+    if (wasOpen) return;
+    placeMenu(t, m); m.classList.add('is-open'); t.setAttribute('aria-expanded', 'true'); openMenu = [t, m];
+    $('.lb-menu-item', m).focus({ preventScroll: true });
+  });
+  m.addEventListener('click', e => {
+    const it = e.target.closest('.lb-menu-item'); if (!it) return;
+    $$('.lb-menu-item', m).forEach(x => x.setAttribute('aria-checked', x === it));
+    $('.lb-value', t).innerHTML = `<span style="font-weight:400">Type ·</span> ${it.textContent.trim()}`;
+    closeMenu(true);
+  });
+  m.addEventListener('keydown', e => {
+    const items = $$('.lb-menu-item', m), i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+    if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+    if (e.key === 'Tab') closeMenu();
+  });
+});
+document.addEventListener('click', () => closeMenu());
+addEventListener('resize', () => openMenu && placeMenu(...openMenu));
+
+/* modals: Esc + scrim close, focus trapped, focus returns */
+let lastTrigger = null, openModal = null;
+function showModal(id, trigger) {
+  const s = document.getElementById(id); lastTrigger = trigger; openModal = s;
+  s.classList.add('is-open');
+  const f = $('[data-autofocus]', s) || $('input, textarea, button', s);
+  setTimeout(() => f && f.focus(), 30);
+}
+function hideModal() {
+  if (!openModal) return; openModal.classList.remove('is-open'); openModal = null;
+  lastTrigger && lastTrigger.focus();
+}
+$('#openModal').onclick = e => showModal('modal', e.currentTarget);
+$('#openConfirm').onclick = e => showModal('confirm', e.currentTarget);
+$$('.lb-scrim').forEach(s => s.addEventListener('mousedown', e => { if (e.target === s && s.id !== 'confirm') hideModal(); }));
+$$('[data-close]').forEach(b => b.onclick = hideModal);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (openMenu) closeMenu(true); else hideModal(); }
+  if (e.key === 'Tab' && openModal) {
+    const f = $$('input, textarea, button', openModal), first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+
+/* toast with Undo, paused on hover */
+let tt;
+const toast = $('#toast');
+function showToast() { clearTimeout(tt); toast.classList.add('is-open'); tt = setTimeout(hideToast, 5000); }
+function hideToast() { toast.classList.remove('is-open'); }
+$('#openToast').onclick = showToast;
+$('#undo').onclick = hideToast;
+toast.addEventListener('mouseenter', () => clearTimeout(tt));
+toast.addEventListener('mouseleave', () => { tt = setTimeout(hideToast, 2000); });
+
+/* tooltip: 80ms intent in CSS, instant out; also on focus; works on disabled buttons via their wrapper row */
+const tip = $('#tip');
+function showTip(el) {
+  tip.textContent = el.dataset.tip;
+  const r = el.getBoundingClientRect();
+  tip.style.left = (r.left + r.width / 2 - tip.offsetWidth / 2 + scrollX) + 'px';
+  tip.style.top = (r.top - tip.offsetHeight - 6 + scrollY) + 'px';
+  tip.classList.add('is-open');
+}
+function hideTip() { tip.classList.remove('is-open'); }
+document.addEventListener('pointerover', e => { const el = e.target.closest('[data-tip]'); el ? showTip(el) : hideTip(); });
+document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); el ? showTip(el) : hideTip(); });
+/* disabled buttons don't fire pointer events: listen on the row */
+$$('[data-tip][disabled]').forEach(b => b.parentElement.addEventListener('pointermove', e => {
+  const r = b.getBoundingClientRect();
+  (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) ? showTip(b) : (tip.textContent === b.dataset.tip && hideTip());
+}));
+</script>
+</body>
+</html>

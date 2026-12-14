@@ -611,9 +611,9 @@ test("ui: the brand and chrome are flat and still", () => {
   assert.ok(!/pinmark[^}]*drop-shadow/.test(css), "no shadow under the mark");
   assert.ok(!/\.tlogo:hover \.pinmark \.eye\{animation/.test(css), "the mark doesn't blink when hovered");
   assert.match(css, /\.hdot\.on\{box-shadow:none\}/, "status lights don't glow");
-  assert.match(css, /--glass-a:\.94;--glass-blur:blur\(20px\);/);
+  assert.match(css, /--glass-a:1;--glass-blur:none;/, "panels are solid Libra cards, no blur");
   assert.ok(!/--glass-spec:inset 0 1px 0 rgba\(255,255,255,\.85\)/.test(css), "no specular top edge");
-  assert.match(css, /--switch-on:#12161c;/, "switches are ink, not blue");
+  assert.match(css, /--switch-on:#161a1b;/, "switches are ink, not blue");
   assert.ok(!/hpulse/.test(css), "thumbnails don't pulse while they load");
   assert.ok(!/harrive [0-9]+ms [^;]*var\(--d/.test(css), "home cards don't cascade in");
 });
@@ -679,15 +679,14 @@ test("ui: the app is airy, light and a little analogue", () => {
   // a cool, light canvas and an ink with a little blue in it: tinted, never a neutral grey (the
   // first palette read cold for being grey; a later one was warm paper). One flat surface: a sky
   // gradient was tried behind the app and taken out.
-  assert.match(css, /--bg-canvas:#eef3f9;/);
-  assert.match(css, /--text-primary:#12161c;/);
+  assert.match(css, /--bg-canvas:#f4f4f4;/, "the canvas is Libra's shell grey");
+  assert.match(css, /--text-primary:#161a1b;/, "Libra's ink");
   assert.match(css, /\.app\{[^}]*background:var\(--bg-canvas\)\}/);
   assert.ok(!/--bg-sky/.test(css) && !/\.app\{[^}]*gradient/.test(css), "no gradient behind the app");
-  assert.ok(!/#121212|#f1f1f0|#fafafa\b/i.test(css), "no neutral greys");
   assert.ok(!/#f3f0e9|#1c1a17|#faf8f4/i.test(css), "none of the warm paper left behind");
-  assert.match(css, /\.tbask \.sendb\{background:var\(--text-accent\);color:var\(--on-accent\)\}/, "the one coloured action is sending a request");
-  assert.match(css, /--serif:ui-serif,/);
-  assert.match(css, /\.md-h h2,\.lrn-t h2,\.hl-h h1,\.pempty b\{font-family:var\(--serif\)/, "the serif is for the big moments");
+  assert.match(css, /\.tbask \.sendb\{background:var\(--bg-primary\);color:var\(--on-primary\)\}/, "sending is ink, like every main action: Libra has no coloured primary");
+  assert.match(css, /--serif:'Libra Serif','Ivar Text',/);
+  assert.match(css, /\.md-h h2,\.lrn-t h2,\.hl-h h1,\.pempty b\{font-family:var\(--fakt\);font-weight:400\}/, "titles are Fakt 400; Ivar is for the greeting only");
   assert.ok(!/\.(dbtn|createbtn|ghbtn|tab|pg|irow)[^{]*\{[^}]*var\(--serif\)/.test(css), "never on what you operate");
   assert.match(css, /rotate:var\(--r,0deg\)/);
   assert.match(css, /\.htile\.hot\{z-index:2;scale:1\.02;rotate:0deg;/, "a card straightens under the pointer");
@@ -854,8 +853,9 @@ test("ui: every button has a shape, every control a name, every section a card",
   const css = read("app.css");
   const html = read("index.html");
   const panels = read("panels.js");
-  // buttons: the quiet one is outlined (bare words are for links); the other two are filled
-  assert.match(css, /\.ghbtn\{box-shadow:inset 0 0 0 1px var\(--border-default\)\}/);
+  // buttons: Libra's three: ink for the main action, secondary grey with a white edge, and a plain ghost
+  assert.match(css, /\.dbtn,\.ddtrig\{background:var\(--bg-secondary\);border:\.5px solid var\(--border-white\)/);
+  assert.ok(!/\.ghbtn\{box-shadow:inset/.test(css), "the ghost isn't outlined");
   // one main action per region: the header's, the banner's, the canvas bar's. Share is secondary.
   assert.match(html, /<button type="button" class="dbtn sm" id="shareBtn">Share<\/button>/);
   assert.equal((html.match(/class="createbtn[^"]*"/g) || []).length, 0, "the page ships no filled button: each level's main action is built where it is used");

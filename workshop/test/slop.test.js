@@ -63,8 +63,8 @@ test("slop: colours live in tokens, and every token is read", () => {
 
 test("slop: sizes come from the scale", () => {
   const off = (re, ok, pick = (m) => m[1]) => [...new Set([...css.matchAll(re)].map(pick).filter((v) => !ok.includes(v)))].sort();
-  // type: 12, 14, 16, 20, 24, 28, 32 (10 only for the two-letter keyboard hints; the wordmark and the intro's lettering are drawn, not set)
-  const type = ["12px", "14px", "16px", "20px", "24px", "28px", "32px"];
+  // type: Libra's ramp 10 (mono data labels) · 12 · 14 · 16 · 20 · 24 · 36 (the greeting); the wordmark and the intro's lettering are drawn, not set
+  const type = ["10px", "12px", "14px", "16px", "20px", "24px", "36px"];
   const sized = rules.filter((r) => !/\.wm\b|\.intro|\.ip\b|\.ilock\b/.test(r.sel)).map((r) => r.body).join(";");
   const sizes = [...new Set([...sized.matchAll(/font-size:\s*([\d.]+px)/g), ...sized.matchAll(/font:\s*(?:\d+ )?([\d.]+px)/g)].map((m) => m[1]))].filter((v) => !type.includes(v));
   assert.deepEqual(sizes.sort(), [], "font sizes off the type scale");
@@ -89,9 +89,10 @@ test("slop: no class is styled that nothing uses, and no part of a look is fixed
 test("slop: text is ink, and only round things are round", () => {
   // colour as text: nothing but the canvas's own marks (arrows, the intro's art, an open thread's tick)
   const coloured = rules.filter((r) => /(^|;)\s*color:\s*var\(--text-(accent|success)\)/.test(r.body)).map((r) => r.sel.replace(/\s+/g, " "));
-  const allowed = /^(\.wires|\.ip\b|\.pv\b|\.cpop \.phd|\.srow \.tct)/;
+  const allowed = /^(\.wires|\.ip\b|\.pv\b|\.cpop \.phd|\.srow \.tct|\.tagro\.(info|ok))/; // Libra's status tags tint their word
   assert.deepEqual(coloured.filter((sel) => !sel.split(",").every((x) => allowed.test(x.trim()))), [], "text in a colour");
-  assert.match(css, /\.tagro\.info::before,\.tagro\.ok::before,\.tagro\.warn::before,\.tagro\.err::before\{content:"";width:6px;height:6px;/, "a status's colour is a light beside the word");
+  assert.match(css, /\.tagro\{height:20px;[^}]*font:600 10px\/1 var\(--mono\)/, "a status is a Libra mono tag");
+  assert.ok(!/\.tagro[^{]*::before/.test(css), "no light beside the word: the tag's tint is the status");
   // pills: a full round is for dots, avatars, counts, switches, knobs and the round send button
   const round = /^(\.tct|\.sw|\.sw i|\.dots i|\.chip button|\.sendb|\.who \.av \.on|\.av|\.algrid button::before|\.box \.lb i|\.pin|\.hdot|\.nf \.knob|\.inkdot|\.inksz|\.inksz i|\.arow \.av|\.pin \.pi|\.pin\.unread::after|\.cav|\.fi\.unread::after|\.rail>button\[data-t\] \.tct|\.ltabs \[data-t\] \.tct|\.fsteps li \.ck|\.lrn-bars i|\.ccomp \.csend|\.tagro\.[a-z]+::before)$/;
   const pills = rules.filter((r) => /border-radius:\s*99px/.test(r.body)).flatMap((r) => r.sel.split(",").map((x) => x.replace(/\s+/g, " ").trim()));
